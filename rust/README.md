@@ -25,6 +25,10 @@ complete, stand-alone implementation.
 - **Minimal `unsafe`.** WinDivert is loaded at run time with
   `LoadLibraryW`/`GetProcAddress`; the file is taken from the folder of the
   executable. Unsafe blocks are small and documented. No C compiler is needed.
+- **Safe hidden start and clean error paths.** A hidden start (`--minimized` or
+  "Start minimized") only happens when the tray icon was created; otherwise the
+  window is shown. A failed start in the engine leaves no rule, thread or
+  filter session behind.
 - **Integrated resources.** Icon, font (DejaVu Sans, covers Latin and Cyrillic),
   all 10 translations and the manifest (administrator rights, DPI awareness)
   are embedded into the executable.
@@ -57,8 +61,11 @@ Manual build:
 cargo build --release
 copy assets\windivert\WinDivert.dll target\release\
 copy assets\windivert\WinDivert64.sys target\release\
-cargo test
+cargo test --features no-resource
 ```
+
+`--features no-resource` skips the embedded manifest (which requires administrator rights)
+so the tests can run from a normal shell. `build.bat` and CI use the same flag.
 
 To run from source: `cargo run --release`.
 
@@ -77,7 +84,17 @@ To run from source: `cargo run --release`.
 | `src/i18n.rs`, `locales/` | Translations (embedded, 10 languages) |
 | `src/theme.rs`, `src/widgets.rs` | Colours, style, custom widgets |
 | `assets/windivert/` | WinDivert 2.2.2 x64 DLL, driver and license (LGPLv3) |
-| `assets/DejaVuSans.ttf` | Font (free license, see DejaVu license terms) |
+| `assets/DejaVuSans.ttf`, `assets/DejaVu-LICENSE.txt` | Embedded font and its license (Bitstream Vera / Arev) |
+
+## Limitations
+
+- Accuracy is "good, not exact": expect a few percent deviation, measured
+  including packet headers.
+- IPv4 and IPv6 packets that cannot be parsed (fragments, IPv6 extension
+  headers, other protocols) are passed through without throttling.
+- Programs are matched by executable name, not by full path. Two programs with
+  the same file name share one limit.
+- Windows 10/11 x64 only.
 
 ## Security notes
 
@@ -93,7 +110,10 @@ To run from source: `cargo run --release`.
 
 ## Third-party components
 
-- WinDivert 2.2.2 (LGPLv3) – `assets/windivert/LICENSE`
-- egui / eframe (MIT/Apache-2.0)
-- DejaVu Sans (Bitstream Vera / DejaVu license)
-- Other crates: see `Cargo.lock` and `cargo metadata`.
+The full list is in [`../THIRD_PARTY_NOTICES.md`](../THIRD_PARTY_NOTICES.md).
+
+- WinDivert 2.2.2 (LGPLv3) – `assets/windivert/LICENSE`, installed as `licenses/WinDivert-LICENSE.txt`
+- egui / eframe and the other crates from `Cargo.lock` (MIT OR Apache-2.0, see `cargo metadata`)
+- DejaVu Sans 2.37 (Bitstream Vera / Arev license) – `assets/DejaVu-LICENSE.txt`,
+  installed as `licenses/DejaVu-LICENSE.txt`
+- Inno Setup (installer only)

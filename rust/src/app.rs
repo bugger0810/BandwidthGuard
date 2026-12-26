@@ -34,6 +34,17 @@ pub fn run(settings: Settings, start_hidden: bool) -> Result<(), String> {
         width,
         height,
     };
+
+    // Create the tray icon before the window: a hidden start is only safe when a
+    // tray icon exists to bring the window back. Without a tray the window is
+    // always shown, so the app can never run invisible.
+    let tray = Tray::create(rgba.clone(), width, height);
+    if let Some(tray) = &tray {
+        tray.set_texts(&t("tray.open"), &t("tray.stop"), &t("tray.quit"));
+        tray.set_tooltip(&t("tray.idle"));
+    }
+    let start_hidden = start_hidden && tray.is_some();
+
     let options = eframe::NativeOptions {
         viewport: egui::ViewportBuilder::default()
             .with_title(APP_NAME)
@@ -47,7 +58,7 @@ pub fn run(settings: Settings, start_hidden: bool) -> Result<(), String> {
         APP_NAME,
         options,
         Box::new(move |cc| {
-            Ok(Box::new(App::new(cc, settings, rgba, width, height)) as Box<dyn eframe::App>)
+            Ok(Box::new(App::new(cc, settings, &rgba, width, height, tray)) as Box<dyn eframe::App>)
         }),
     )
     .map_err(|e| e.to_string())
@@ -182,9 +193,10 @@ impl App {
     fn new(
         cc: &eframe::CreationContext<'_>,
         settings: Settings,
-        icon_rgba: Vec<u8>,
+        icon_rgba: &[u8],
         icon_width: u32,
         icon_height: u32,
+        tray: Option<Tray>,
     ) -> Self {
         let ctx = &cc.egui_ctx;
         install_fonts(ctx);
@@ -192,14 +204,8 @@ impl App {
         theme::apply(ctx, &palette);
 
         let color_image =
-            egui::ColorImage::from_rgba_unmultiplied([icon_width as usize, icon_height as usize], &icon_rgba);
+            egui::ColorImage::from_rgba_unmultiplied([icon_width as usize, icon_height as usize], icon_rgba);
         let logo = ctx.load_texture("logo", color_image, TextureOptions::LINEAR);
-
-        let tray = Tray::create(icon_rgba, icon_width, icon_height);
-        if let Some(tray) = &tray {
-            tray.set_texts(&t("tray.open"), &t("tray.stop"), &t("tray.quit"));
-            tray.set_tooltip(&t("tray.idle"));
-        }
 
         let selected = if settings.last_process.is_empty() {
             None

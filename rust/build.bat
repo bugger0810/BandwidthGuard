@@ -23,7 +23,7 @@ copy /Y "assets\windivert\WinDivert64.sys" "target\release\" >nul || goto :error
 
 echo.
 echo [3/4] Running tests ...
-cargo test --release --quiet || goto :error
+cargo test --release --quiet --features no-resource || goto :error
 
 echo.
 echo [4/4] Building the setup with Inno Setup ...

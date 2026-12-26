@@ -1,6 +1,6 @@
 ﻿; ============================================================================
 ;  BandwidthGuard – Inno Setup script
-;  Build:  ISCC.exe /DMyAppVersion=1.0.0 installer\BandwidthGuard.iss
+;  Build:  ISCC.exe /DMyAppVersion=2.0.0 installer\BandwidthGuard.iss
 ;  (build.bat and the GitHub Actions workflow do this for you)
 ;  Needs Inno Setup 6.3 or newer: https://jrsoftware.org/isinfo.php
 ; ============================================================================
@@ -98,6 +98,8 @@ Source: "..\target\release\BandwidthGuard.exe"; DestDir: "{app}"; Flags: ignorev
 Source: "..\assets\windivert\WinDivert.dll"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\assets\windivert\WinDivert64.sys"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\assets\windivert\LICENSE"; DestDir: "{app}\licenses"; DestName: "WinDivert-LICENSE.txt"; Flags: ignoreversion
+; License of the embedded DejaVu Sans font.
+Source: "..\assets\DejaVu-LICENSE.txt"; DestDir: "{app}\licenses"; DestName: "DejaVu-LICENSE.txt"; Flags: ignoreversion
 Source: "..\..\LICENSE"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\..\THIRD_PARTY_NOTICES.md"; DestDir: "{app}"; Flags: ignoreversion
 

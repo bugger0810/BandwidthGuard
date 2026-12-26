@@ -242,53 +242,87 @@ impl BandwidthEngine {
         }
 
         let mut inner = lock(&self.inner);
+        let mut created_session = false;
         if inner.session.is_none() {
             let backend = (inner.factory)()?;
             let stop = Arc::new(AtomicBool::new(false));
-            inner.shared.running.store(true, Ordering::Release);
 
             let receiver = {
-                let backend = backend.clone();
-                let shared = inner.shared.clone();
-                let stop = stop.clone();
-                thread::Builder::new()
+                let receiver_backend = backend.clone();
+                let receiver_shared = inner.shared.clone();
+                let receiver_stop = stop.clone();
+                match thread::Builder::new()
                     .name("bg-receiver".into())
-                    .spawn(move || receive_loop(backend, shared, stop))
-                    .map_err(|e| format!("could not start receiver thread: {e}"))?
+                    .spawn(move || receive_loop(receiver_backend, receiver_shared, receiver_stop))
+                {
+                    Ok(handle) => handle,
+                    Err(e) => {
+                        // No thread was started; dropping the backend closes the filter.
+                        drop(backend);
+                        return Err(format!("could not start receiver thread: {e}"));
+                    }
+                }
             };
             let scanner = {
-                let shared = inner.shared.clone();
-                let stop = stop.clone();
+                let scanner_shared = inner.shared.clone();
+                let scanner_stop = stop.clone();
                 let scan = inner.scanner.clone();
-                thread::Builder::new()
+                match thread::Builder::new()
                     .name("bg-ports".into())
-                    .spawn(move || scanner_loop(shared, stop, scan))
-                    .map_err(|e| format!("could not start port thread: {e}"))?
+                    .spawn(move || scanner_loop(scanner_shared, scanner_stop, scan))
+                {
+                    Ok(handle) => handle,
+                    Err(e) => {
+                        // Stop and join the receiver before the filter is closed.
+                        stop.store(true, Ordering::Release);
+                        backend.shutdown();
+                        let _ = receiver.join();
+                        drop(backend);
+                        return Err(format!("could not start port thread: {e}"));
+                    }
+                }
             };
+            inner.shared.running.store(true, Ordering::Release);
             inner.session = Some(Session {
                 backend,
                 stop,
                 receiver,
                 scanner,
             });
+            created_session = true;
         }
 
+        // Start the pacer before the rule becomes visible to the receiver. If that
+        // fails, nothing is inserted and a session created by this call is closed again.
         let rule = Arc::new(Rule::new(name, limit_mbit));
-        let old = write(&inner.shared.rules).insert(rule.key.clone(), rule.clone());
-
         if let Some(limit) = limit_mbit {
             let backend = match &inner.session {
                 Some(session) => session.backend.clone(),
-                None => return Err("filter session missing".into()),
+                None => {
+                    if created_session {
+                        stop_session(&mut inner);
+                    }
+                    return Err("filter session missing".into());
+                }
             };
             let worker = rule.clone();
             let pacer = Pacer::new(limit * 1_000_000.0 / 8.0, 0.03);
-            let handle = thread::Builder::new()
+            match thread::Builder::new()
                 .name(format!("bg-sender-{}", rule.key))
                 .spawn(move || pacer_loop(worker, pacer, backend))
-                .map_err(|e| format!("could not start pacer thread: {e}"))?;
-            *lock(&rule.sender) = Some(handle);
+            {
+                Ok(handle) => *lock(&rule.sender) = Some(handle),
+                Err(e) => {
+                    // An existing session with other rules stays alive.
+                    if created_session {
+                        stop_session(&mut inner);
+                    }
+                    return Err(format!("could not start pacer thread: {e}"));
+                }
+            }
         }
+
+        let old = write(&inner.shared.rules).insert(rule.key.clone(), rule);
 
         refresh_port_map(&inner.shared, &inner.scanner);
         drop(inner);
@@ -772,6 +806,41 @@ mod tests {
             assert!(engine.take_error().is_none(), "stale error after restart");
         }
         assert_eq!(engine.rule_count(), 0);
+    }
+
+    #[test]
+    fn failed_open_leaves_engine_clean_and_can_retry() {
+        use std::sync::atomic::AtomicUsize;
+
+        let attempts = Arc::new(AtomicUsize::new(0));
+        let attempts_factory = attempts.clone();
+        let backend = FakeBackend::new();
+        let b = backend.clone();
+        let factory: BackendFactory = Arc::new(move || {
+            if attempts_factory.fetch_add(1, Ordering::SeqCst) == 0 {
+                Err("driver files missing".to_string())
+            } else {
+                Ok(b.clone() as Arc<dyn PacketBackend>)
+            }
+        });
+        let scanner: PortScanner = Arc::new(|_| HashMap::new());
+        let engine = BandwidthEngine::with_parts(factory, scanner);
+
+        // The first attempt fails before any rule or thread exists.
+        assert!(engine.add_rule("A.exe", Some(8.0)).is_err());
+        assert_eq!(engine.rule_count(), 0);
+        assert!(!engine.running());
+        assert!(engine.take_error().is_none());
+
+        // A second attempt works normally, and stopping closes the filter.
+        engine.add_rule("A.exe", Some(8.0)).unwrap();
+        assert_eq!(engine.rule_count(), 1);
+        assert!(engine.running());
+        engine.remove_rule("A.exe");
+        assert_eq!(engine.rule_count(), 0);
+        assert!(!engine.running());
+        assert!(backend.is_closed());
+        assert!(engine.take_error().is_none());
     }
 
     #[test]

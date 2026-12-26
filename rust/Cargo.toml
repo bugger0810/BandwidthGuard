@@ -36,6 +36,11 @@ windows-sys = { version = "0.59", features = [
     "Win32_Graphics_Dwm",
 ] }
 
+[features]
+# Skip the embedded icon/manifest. Used by `cargo test` on machines without
+# administrator rights, because the manifest requires elevation.
+no-resource = []
+
 [build-dependencies]
 winresource = "0.1"
 
