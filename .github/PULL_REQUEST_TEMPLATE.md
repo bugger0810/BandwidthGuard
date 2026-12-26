@@ -4,7 +4,7 @@
 
 ## Checklist
 
-- [ ] `python tools/check_locales.py` passes (all languages have the same keys)
-- [ ] `python -m pytest` passes
+- [ ] `cargo test --locked --features no-resource` passes (all languages have the same keys)
+- [ ] `cargo build --release --locked` passes
 - [ ] Tested on Windows (if the change affects the app)
 - [ ] I added/updated comments and, if needed, the README / CHANGELOG

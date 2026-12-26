@@ -6,14 +6,17 @@ The format follows [Keep a Changelog](https://keepachangelog.com/), versions fol
 ## [2.0.0] – Rust rewrite
 
 ### Added
-- **Native Rust implementation** in [`rust/`](rust/README.md) (egui/eframe, OpenGL): one executable
-  plus the WinDivert DLL/driver, no Python, PySide6 or PyInstaller needed.
+- **Native Rust implementation** (egui/eframe, OpenGL): one executable plus the WinDivert
+  DLL/driver, no Python, PySide6 or PyInstaller needed.
+- **Rust is now the main version of the repository.** Sources, build script, installer and tests
+  live in the repository root. The Python version (v1.x) stays in the git history and in the old
+  releases.
 - Port ownership is read directly from the Windows TCP/UDP tables (`GetExtendedTcpTable` /
   `GetExtendedUdpTable`), separate for TCP and UDP; the map is refreshed every 250 ms.
 - The engine is generic over the packet backend, so the multi-program and stop/restart tests run
   without Windows (`cargo test`).
-- CI and the release workflow now also test and build the Rust version; releases attach a separate
-  Rust installer (`BandwidthGuard-Setup-2.0.0.exe`).
+- CI and the release workflow test and build the Rust version; a tag like `v2.0.0` attaches
+  `BandwidthGuard-Setup-2.0.0.exe` to a GitHub Release.
 - License files for the embedded DejaVu Sans font and a list of the Rust crates in
   `THIRD_PARTY_NOTICES.md`.
 

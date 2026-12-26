@@ -1,22 +1,26 @@
 <div align="center">
 
-<img src="src/bandwidthguard/assets/icon.png" width="110" alt="BandwidthGuard Logo">
+<img src="assets/icon.png" width="110" alt="BandwidthGuard Logo">
 
 # BandwidthGuard
 
 **Bandbreite einzelner Programme unter Windows begrenzen und überwachen.**
 
+[![CI](https://github.com/bugger0810/BandwidthGuard/actions/workflows/ci.yml/badge.svg)](https://github.com/bugger0810/BandwidthGuard/actions/workflows/ci.yml)
+[![Lizenz: MIT](https://img.shields.io/badge/lizenz-MIT-blue.svg)](LICENSE)
+![Plattform: Windows 10/11](https://img.shields.io/badge/plattform-Windows%2010%2F11-0078d4)
+![Rust](https://img.shields.io/badge/Rust-1.75%2B-orange?logo=rust)
+
 [English](README.md) · Deutsch
 
 </div>
 
-> **Rust-Neufassung (v2.0):** Eine native Rust-Implementierung liegt in [`rust/`](rust/README.md).
-> Sie hat denselben Funktionsumfang, braucht kein Python und enthält mehrere Verbesserungen an
-> Engine und Eingabeprüfung.
+> 🤖 **Vibe-coded.** Dieses Projekt wurde per KI-gestütztem „Vibe Coding“ erstellt. Der Code ist
+> kommentiert und offen einsehbar – Feedback und Pull Requests sind willkommen.
 
-> 🤖 **Vibe-coded.** Dieses Projekt wurde komplett per KI-gestütztem „Vibe Coding“ mit
-> [Claude](https://www.anthropic.com/claude) von Anthropic erstellt. Der Code ist kommentiert und offen
-> einsehbar – Feedback und Pull Requests sind willkommen.
+BandwidthGuard ist eine native **Rust**-Anwendung (egui/OpenGL). Seit v2.0 ist die Rust-Fassung die
+Hauptversion dieses Repositories; die alte Python-Fassung bleibt in der Git-Geschichte und in den
+v1.x-Releases verfügbar.
 
 ## Wozu?
 
@@ -30,11 +34,12 @@ Leitung bleibt für alles andere frei.
 - 🧩 **Mehrere Programme gleichzeitig, jedes mit eigenem, unabhängigem Limit** (z. B. Programm X mit 10 Mbit/s, Programm Y mit 11 Mbit/s)
 - 📊 **Live-Traffic-Anzeige** mit Download/Upload, Gesamtmenge und 60-Sekunden-Diagramm
 - 👀 **„Nur messen“-Modus**, um zu sehen, was ein Programm wirklich zieht
-- 🔎 Programmliste mit **Suche, Icons und Verbindungsanzahl**
-- 🌗 Modernes Design mit **Dunkel / Hell / System**
+- 🔎 Programmliste mit **Suche und Verbindungsanzahl**
+- 🌗 Modernes Design mit **Dunkel / Hell / System** und dunkler Titelleiste
 - 🪟 **Infobereich (Tray)** und optionaler **Autostart mit Windows**
 - 🌍 **10 Sprachen** (Setup und Programm starten in deiner Windows-Sprache)
 - 💾 Einstellungen werden gespeichert
+- 📦 Eine kleine `.exe` plus die zwei WinDivert-Dateien – kein Python, keine Laufzeit nötig
 
 ## Installation
 
@@ -56,16 +61,30 @@ BandwidthGuard braucht **Administratorrechte**, da es einen Paketfilter-Treiber 
 
 Beim Schließen des Fensters läuft das Programm im Infobereich weiter (in den Einstellungen änderbar).
 
+## So funktioniert's
+
+BandwidthGuard nutzt [WinDivert](https://reqrypt.org/windivert.html) 2.2, um Netzwerkpakete abzufangen.
+Die Ports der Programme werden alle 250 ms direkt aus den Windows-TCP/UDP-Tabellen gelesen
+(`GetExtendedTcpTable` / `GetExtendedUdpTable`), getrennt nach TCP und UDP. Eingehende Pakete eines
+begrenzten Programms werden mit der eingestellten Rate freigegeben; überschüssige Pakete werden
+verworfen, wodurch TCP den Sender von selbst bremst. Details stehen in [`src/engine.rs`](src/engine.rs)
+und [`src/windivert.rs`](src/windivert.rs).
+
 ## Bekannte Einschränkungen
 
 - Die Genauigkeit liegt bei wenigen Prozent Abweichung (inkl. Paket-Header).
+- Neue Verbindungen eines Programms werden nach etwa 250–500 ms erkannt.
+- IPv4- und IPv6-Pakete, die nicht gelesen werden können (Fragmente, IPv6-Erweiterungs-Header, andere Protokolle), werden unverändert und ohne Begrenzung durchgelassen.
+- Die Zuordnung gilt pro Programmname, nicht pro Dateipfad. Zwei Programme mit gleichem Dateinamen teilen sich ein Limit.
+- Loopback-Verkehr (localhost) wird nicht begrenzt.
 - **Nicht zusammen mit Spielen mit Anti-Cheat verwenden.**
 - Manche Virenscanner melden WinDivert-Tools fälschlich – ggf. Ausnahme hinzufügen.
 - Nur Windows 10/11, 64 Bit.
-- Die Rust-Fassung begrenzt IPv6-Pakete mit Erweiterungs- oder Fragment-Headern nicht; diese werden
-  unverändert durchgelassen. Die Zuordnung gilt pro Programmname, nicht pro Dateipfad.
 
 ## Selbst bauen
+
+Nötig sind Windows 10/11 x64, Rust 1.75 oder neuer mit MSVC-Toolchain (<https://rustup.rs>) und
+[Inno Setup 6.3+](https://jrsoftware.org/isdl.php) (nur für das Setup).
 
 ```bat
 git clone https://github.com/bugger0810/BandwidthGuard.git
@@ -73,18 +92,37 @@ cd BandwidthGuard
 build.bat
 ```
 
-Dafür sind Python 3.10–3.12 und [Inno Setup 6](https://jrsoftware.org/isdl.php) nötig. Das fertige Setup liegt
-danach in `installer\Output\`. Alternativ baut GitHub das Setup automatisch, sobald du einen Tag wie `v1.0.0` pushst
-(siehe [CONTRIBUTING.md](CONTRIBUTING.md)).
+`build.bat` baut die Release-EXE, kopiert `WinDivert.dll` und `WinDivert64.sys` dazu, führt die Tests
+aus und erstellt – falls Inno Setup installiert ist – `installer\Output\BandwidthGuard-Setup-<Version>.exe`.
 
-Für die Rust-Fassung (v2.x) brauchst du Rust 1.75 oder neuer mit MSVC-Toolchain und Inno Setup 6.3+.
-Dann `rust\build.bat` starten; das Setup liegt danach in `rust\installer\Output\`. Details stehen in
-[`rust/README.md`](rust/README.md).
+Manuell:
+
+```bat
+cargo build --release
+copy assets\windivert\WinDivert.dll target\release\
+copy assets\windivert\WinDivert64.sys target\release\
+cargo test --features no-resource
+```
+
+`--features no-resource` lässt das eingebettete Manifest weg (das Adminrechte verlangt), damit die
+Tests aus einer normalen Shell laufen. Zum Starten aus dem Quellcode: `cargo run --release`.
+
+### Automatische Releases
+
+Sobald du einen Tag wie `v2.0.0` pushst, testet und baut der
+[Release-Workflow](.github/workflows/release.yml) Programm und Setup auf GitHub und hängt
+`BandwidthGuard-Setup-<Version>.exe` an ein Release. Siehe [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Einstellungen & Deinstallation
 
 Einstellungen: `%APPDATA%\BandwidthGuard\settings.json`. Die Deinstallation entfernt Programm und Autostart-Eintrag;
 den Einstellungsordner kannst du bei Bedarf manuell löschen.
+
+## Übersetzungen
+
+Die Übersetzungen wurden mit KI-Hilfe erstellt und nicht von Muttersprachlern geprüft. Korrekturen sind
+willkommen – jede Sprache ist eine einzelne JSON-Datei in [`locales`](locales).
+Siehe [CONTRIBUTING.md](CONTRIBUTING.md#translations).
 
 ## Lizenz
 
