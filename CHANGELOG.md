@@ -3,6 +3,16 @@
 All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/), versions follow [SemVer](https://semver.org/).
 
+## [2.0.1]
+
+### Fixed
+- The installer's finish-page launch option now starts BandwidthGuard with administrator
+  rights. Before, it failed with Windows error 740 ("CreateProcess failed; code 740"),
+  because Inno Setup runs `[Run]` entries without elevation by default. The option text now
+  says that the program runs as administrator, in all installer languages.
+- The same elevation fix applies to creating the autostart task during setup and to the
+  cleanup step during uninstallation.
+
 ## [2.0.0] – Rust rewrite
 
 ### Added
