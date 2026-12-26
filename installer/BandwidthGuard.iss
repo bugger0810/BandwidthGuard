@@ -87,6 +87,19 @@ tr.AutostartTask=BandwidthGuard'ı Windows ile başlat
 pt.AutostartTask=Iniciar o BandwidthGuard com o Windows
 ru.AutostartTask=Запускать BandwidthGuard вместе с Windows
 
+; Finish-page launch option. The program needs admin rights, so Setup starts it
+; with its own elevated token (runascurrentuser flag in [Run]).
+en.LaunchAdmin=Start BandwidthGuard now (runs as administrator)
+de.LaunchAdmin=BandwidthGuard jetzt starten (wird als Administrator gestartet)
+fr.LaunchAdmin=Démarrer BandwidthGuard maintenant (s'exécute en tant qu'administrateur)
+es.LaunchAdmin=Iniciar BandwidthGuard ahora (se ejecuta como administrador)
+it.LaunchAdmin=Avvia BandwidthGuard ora (viene eseguito come amministratore)
+nl.LaunchAdmin=BandwidthGuard nu starten (wordt als administrator uitgevoerd)
+pl.LaunchAdmin=Uruchom BandwidthGuard teraz (uruchomi się jako administrator)
+tr.LaunchAdmin=BandwidthGuard'ı şimdi başlat (yönetici olarak başlatılır)
+pt.LaunchAdmin=Iniciar o BandwidthGuard agora (executado como administrador)
+ru.LaunchAdmin=Запустить BandwidthGuard сейчас (запускается от имени администратора)
+
 [Tasks]
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked
 Name: "autostart";   Description: "{cm:AutostartTask}";      GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked
@@ -109,13 +122,15 @@ Name: "{autodesktop}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; AppUserMo
 
 [Run]
 ; Optional autostart: the app registers a scheduled task (runs elevated at logon).
-Filename: "{app}\{#MyAppExeName}"; Parameters: "--enable-autostart"; Flags: runhidden waituntilterminated; Tasks: autostart
-; Offer to start the program when the wizard finishes.
-Filename: "{app}\{#MyAppExeName}"; Description: "{cm:LaunchProgram,{#MyAppName}}"; Flags: nowait postinstall skipifsilent
+Filename: "{app}\{#MyAppExeName}"; Parameters: "--enable-autostart"; Flags: runhidden waituntilterminated runascurrentuser; Tasks: autostart
+; Offer to start the program when the wizard finishes. The program requires
+; administrator rights, so run it with Setup's elevated token; otherwise
+; CreateProcess fails with error 740.
+Filename: "{app}\{#MyAppExeName}"; Description: "{cm:LaunchAdmin,{#MyAppName}}"; Flags: nowait postinstall skipifsilent runascurrentuser
 
 [UninstallRun]
 ; Remove the autostart task again (harmless if it was never created).
-Filename: "{app}\{#MyAppExeName}"; Parameters: "--disable-autostart"; Flags: runhidden; RunOnceId: "RemoveAutostart"
+Filename: "{app}\{#MyAppExeName}"; Parameters: "--disable-autostart"; Flags: runhidden runascurrentuser; RunOnceId: "RemoveAutostart"
 
 [UninstallDelete]
 Type: files; Name: "{app}\install_lang.txt"
