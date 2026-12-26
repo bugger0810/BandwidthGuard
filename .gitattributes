@@ -3,3 +3,6 @@
 *.iss text eol=crlf
 *.png binary
 *.ico binary
+*.ttf binary
+*.dll binary
+*.sys binary

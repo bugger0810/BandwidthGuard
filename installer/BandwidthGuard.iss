@@ -1,6 +1,6 @@
 ﻿; ============================================================================
 ;  BandwidthGuard – Inno Setup script
-;  Build:  ISCC.exe /DMyAppVersion=1.0.0 installer\BandwidthGuard.iss
+;  Build:  ISCC.exe /DMyAppVersion=2.0.0 installer\BandwidthGuard.iss
 ;  (build.bat and the GitHub Actions workflow do this for you)
 ;  Needs Inno Setup 6.3 or newer: https://jrsoftware.org/isinfo.php
 ; ============================================================================
@@ -12,7 +12,7 @@
 
 ; The version normally comes from the command line (/DMyAppVersion=...).
 #ifndef MyAppVersion
-  #define MyAppVersion "1.0.1"
+  #define MyAppVersion "2.0.0"
 #endif
 
 [Setup]
@@ -39,7 +39,7 @@ MinVersion=10.0
 
 ; Look and feel
 WizardStyle=modern
-SetupIconFile=..\src\bandwidthguard\assets\icon.ico
+SetupIconFile=..\assets\icon.ico
 UninstallDisplayIcon={app}\{#MyAppExeName}
 LicenseFile=..\LICENSE
 
@@ -92,8 +92,14 @@ Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{
 Name: "autostart";   Description: "{cm:AutostartTask}";      GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked
 
 [Files]
-; Everything PyInstaller produced (exe, Qt libraries, WinDivert driver, translations, ...).
-Source: "..\dist\BandwidthGuard\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
+; The Rust executable (resources, icons, fonts and translations are embedded).
+Source: "..\target\release\BandwidthGuard.exe"; DestDir: "{app}"; Flags: ignoreversion
+; WinDivert 2.2 packet filter driver (LGPLv3) - loaded at run time.
+Source: "..\assets\windivert\WinDivert.dll"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\assets\windivert\WinDivert64.sys"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\assets\windivert\LICENSE"; DestDir: "{app}\licenses"; DestName: "WinDivert-LICENSE.txt"; Flags: ignoreversion
+; License of the embedded DejaVu Sans font.
+Source: "..\assets\DejaVu-LICENSE.txt"; DestDir: "{app}\licenses"; DestName: "DejaVu-LICENSE.txt"; Flags: ignoreversion
 Source: "..\LICENSE"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\THIRD_PARTY_NOTICES.md"; DestDir: "{app}"; Flags: ignoreversion
 

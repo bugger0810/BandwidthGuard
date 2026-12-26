@@ -1,38 +1,34 @@
 @echo off
 REM ===========================================================================
-REM  BandwidthGuard - one-click build
-REM  Creates dist\BandwidthGuard\ (the program) and installer\Output\*.exe (the setup).
+REM  BandwidthGuard (Rust) - one-click build
+REM  Creates target\release\BandwidthGuard.exe and installer\Output\*.exe (setup).
 REM
 REM  Requirements:
-REM    - Python 3.10 - 3.12 (python.org, "Add to PATH" ticked)
-REM    - Inno Setup 6.3+  (https://jrsoftware.org/isdl.php) - only for the setup.exe
+REM    - Rust 1.75+ with the MSVC toolchain (https://rustup.rs)
+REM    - Visual Studio Build Tools (C++ linker) - standard for the MSVC toolchain
+REM    - Inno Setup 6.3+ (https://jrsoftware.org/isdl.php) - only for setup.exe
 REM ===========================================================================
 setlocal
 cd /d "%~dp0"
 
 echo.
-echo [1/5] Creating virtual environment (.venv) ...
-if not exist ".venv\Scripts\python.exe" (
-    python -m venv .venv || goto :error
-)
-set "PY=%~dp0.venv\Scripts\python.exe"
+echo [1/4] Building the release executable ...
+cargo build --release || goto :error
+if not exist "target\release\BandwidthGuard.exe" goto :error
 
 echo.
-echo [2/5] Installing dependencies ...
-"%PY%" -m pip install --upgrade pip >nul
-"%PY%" -m pip install -r requirements.txt -r requirements-dev.txt || goto :error
+echo [2/4] Copying the WinDivert driver next to the executable ...
+copy /Y "assets\windivert\WinDivert.dll" "target\release\" >nul || goto :error
+copy /Y "assets\windivert\WinDivert64.sys" "target\release\" >nul || goto :error
 
 echo.
-echo [3/5] Checking translations ...
-"%PY%" tools\check_locales.py || goto :error
+echo [3/4] Running tests ...
+cargo test --release --quiet --features no-resource || goto :error
 
 echo.
-echo [4/5] Building the program with PyInstaller ...
-"%PY%" tools\build.py || goto :error
-
-echo.
-echo [5/5] Building the setup with Inno Setup ...
-for /f "delims=" %%v in ('"%PY%" -c "import sys; sys.path.insert(0,'src'); import bandwidthguard; print(bandwidthguard.__version__)"') do set "VERSION=%%v"
+echo [4/4] Building the setup with Inno Setup ...
+for /f "tokens=2 delims== " %%v in ('findstr /b "version = " Cargo.toml') do set "VERSION=%%~v"
+set "VERSION=%VERSION:"=%"
 
 set "ISCC="
 if exist "%ProgramFiles(x86)%\Inno Setup 6\ISCC.exe" set "ISCC=%ProgramFiles(x86)%\Inno Setup 6\ISCC.exe"
@@ -42,7 +38,7 @@ if exist "%LocalAppData%\Programs\Inno Setup 6\ISCC.exe" set "ISCC=%LocalAppData
 if "%ISCC%"=="" (
     echo.
     echo Inno Setup was not found - the setup.exe was NOT created.
-    echo The program itself is ready in dist\BandwidthGuard\BandwidthGuard.exe
+    echo The program is ready in target\release\BandwidthGuard.exe
     echo Install Inno Setup 6 from https://jrsoftware.org/isdl.php and run build.bat again.
     goto :end
 )
