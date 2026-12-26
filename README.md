@@ -14,6 +14,9 @@ English · [Deutsch](README.de.md)
 
 </div>
 
+> **Rust rewrite (v2.0):** a native Rust implementation lives in [`rust/`](rust/README.md).
+> It has the same features, no Python dependency and several engine and security fixes.
+
 > 🤖 **Vibe-coded.** This project was created entirely through AI-assisted "vibe coding" with
 > [Claude](https://www.anthropic.com/claude) by Anthropic. The code is commented and open for review –
 > feedback and pull requests are very welcome.
