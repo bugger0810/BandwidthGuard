@@ -1,8 +1,8 @@
 name: Build & Release
 
-# Creates the Windows installer automatically.
-#   * Push a tag such as v1.0.0  -> builds Setup.exe and attaches it to a GitHub Release
-#   * "Run workflow" button      -> builds Setup.exe and offers it as a downloadable artifact
+# Creates the Windows installers automatically.
+#   * Push a tag such as v1.0.0 or v2.0.0 -> builds the Setup.exe files and attaches them to a GitHub Release
+#   * "Run workflow" button               -> builds the Setup.exe files and offers them as downloadable artifacts
 on:
   push:
     tags: ["v*"]
@@ -52,4 +52,53 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           files: installer/Output/*.exe
+          generate_release_notes: true
+
+  build-rust:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: rust
+
+      - name: Check translations
+        run: python tools/check_locales.py
+
+      - name: Run Rust tests
+        working-directory: rust
+        run: cargo test --locked --features no-resource
+
+      - name: Build the program (Rust)
+        working-directory: rust
+        run: cargo build --release --locked
+
+      - name: Copy the WinDivert driver next to the executable
+        shell: pwsh
+        run: |
+          Copy-Item rust\assets\windivert\WinDivert.dll rust\target\release\WinDivert.dll
+          Copy-Item rust\assets\windivert\WinDivert64.sys rust\target\release\WinDivert64.sys
+
+      - name: Build the installer (Inno Setup)
+        shell: pwsh
+        run: |
+          $version = (Select-String -Path rust\Cargo.toml -Pattern '^version = "([^"]+)"').Matches[0].Groups[1].Value
+          Write-Host "Version: $version"
+          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" "/DMyAppVersion=$version" rust\installer\BandwidthGuard.iss
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Upload Rust installer as artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: BandwidthGuard-Setup-Rust
+          path: rust/installer/Output/*.exe
+
+      - name: Attach Rust installer to GitHub Release
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: rust/installer/Output/*.exe
           generate_release_notes: true

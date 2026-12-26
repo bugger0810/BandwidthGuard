@@ -10,6 +10,10 @@
 
 </div>
 
+> **Rust-Neufassung (v2.0):** Eine native Rust-Implementierung liegt in [`rust/`](rust/README.md).
+> Sie hat denselben Funktionsumfang, braucht kein Python und enthält mehrere Verbesserungen an
+> Engine und Eingabeprüfung.
+
 > 🤖 **Vibe-coded.** Dieses Projekt wurde komplett per KI-gestütztem „Vibe Coding“ mit
 > [Claude](https://www.anthropic.com/claude) von Anthropic erstellt. Der Code ist kommentiert und offen
 > einsehbar – Feedback und Pull Requests sind willkommen.
@@ -58,6 +62,8 @@ Beim Schließen des Fensters läuft das Programm im Infobereich weiter (in den E
 - **Nicht zusammen mit Spielen mit Anti-Cheat verwenden.**
 - Manche Virenscanner melden WinDivert-Tools fälschlich – ggf. Ausnahme hinzufügen.
 - Nur Windows 10/11, 64 Bit.
+- Die Rust-Fassung begrenzt IPv6-Pakete mit Erweiterungs- oder Fragment-Headern nicht; diese werden
+  unverändert durchgelassen. Die Zuordnung gilt pro Programmname, nicht pro Dateipfad.
 
 ## Selbst bauen
 
@@ -70,6 +76,10 @@ build.bat
 Dafür sind Python 3.10–3.12 und [Inno Setup 6](https://jrsoftware.org/isdl.php) nötig. Das fertige Setup liegt
 danach in `installer\Output\`. Alternativ baut GitHub das Setup automatisch, sobald du einen Tag wie `v1.0.0` pushst
 (siehe [CONTRIBUTING.md](CONTRIBUTING.md)).
+
+Für die Rust-Fassung (v2.x) brauchst du Rust 1.75 oder neuer mit MSVC-Toolchain und Inno Setup 6.3+.
+Dann `rust\build.bat` starten; das Setup liegt danach in `rust\installer\Output\`. Details stehen in
+[`rust/README.md`](rust/README.md).
 
 ## Einstellungen & Deinstallation
 

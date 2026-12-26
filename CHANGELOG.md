@@ -3,6 +3,35 @@
 All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/), versions follow [SemVer](https://semver.org/).
 
+## [2.0.0] – Rust rewrite
+
+### Added
+- **Native Rust implementation** in [`rust/`](rust/README.md) (egui/eframe, OpenGL): one executable
+  plus the WinDivert DLL/driver, no Python, PySide6 or PyInstaller needed.
+- Port ownership is read directly from the Windows TCP/UDP tables (`GetExtendedTcpTable` /
+  `GetExtendedUdpTable`), separate for TCP and UDP; the map is refreshed every 250 ms.
+- The engine is generic over the packet backend, so the multi-program and stop/restart tests run
+  without Windows (`cargo test`).
+- CI and the release workflow now also test and build the Rust version; releases attach a separate
+  Rust installer (`BandwidthGuard-Setup-2.0.0.exe`).
+- License files for the embedded DejaVu Sans font and a list of the Rust crates in
+  `THIRD_PARTY_NOTICES.md`.
+
+### Changed
+- Rust interface with dark / light / system theme, custom toggle switches, live 60-second graph
+  per limit, program badges, modal dialogs and a native dark title bar.
+- Settings are validated and clamped after loading; invalid limits (`NaN`, negative, too large)
+  and empty program names are rejected by the engine.
+- A hidden start (`--minimized`, "Start minimized") only happens when a tray icon was created;
+  otherwise the window is shown.
+
+### Fixed
+- Stopping and immediately starting the packet filter can no longer leak a thread or show a false
+  crash message: each filter session owns its threads and is joined before the filter is closed.
+- A failed start in the engine leaves no half-created rule, thread or filter session behind.
+- IPv4 and IPv6 packets with unparseable headers (fragments, extension headers) pass through
+  untouched instead of blocking the connection.
+
 ## [1.0.1]
 
 ### Added
