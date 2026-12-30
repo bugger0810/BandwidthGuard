@@ -73,7 +73,17 @@ sudo setcap cap_net_admin+eip target/release/BandwidthGuard
 ./target/release/BandwidthGuard
 ```
 
-On Linux there is no tray icon. Settings are stored in `~/.config/bandwidthguard/settings.json`.
+`setcap` must be applied again after every rebuild or move of the binary. When you start it as
+root instead, settings go to `/root/.config/bandwidthguard/`.
+
+Notes for Linux:
+
+- There is no tray icon, so closing the window quits the program (the tray setting has no effect).
+  The tray notification is Windows only.
+- Install `zenity` or `kdialog` if you want the dialogs that appear when the app cannot start
+  (for example, missing rights or a second instance).
+- Autostart writes `~/.config/autostart/bandwidthguard.desktop`. Settings are stored in
+  `~/.config/bandwidthguard/settings.json`.
 
 ## Usage
 
@@ -84,7 +94,8 @@ On Linux there is no tray icon. Settings are stored in `~/.config/bandwidthguard
 5. Repeat for as many programs as you like – every limit works independently.
 6. Click **Stop** on a program's card to end its limit. Select a limited program again to change its limit (**Update limit**).
 
-Closing the window keeps BandwidthGuard running in the system tray (can be changed in *Settings*).
+On Windows, closing the window keeps BandwidthGuard running in the system tray (can be changed in
+*Settings*). On Linux, closing the window quits the program.
 
 ## How it works
 

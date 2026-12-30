@@ -72,7 +72,17 @@ sudo setcap cap_net_admin+eip target/release/BandwidthGuard
 ./target/release/BandwidthGuard
 ```
 
-Unter Linux gibt es kein Tray-Symbol. Einstellungen liegen in `~/.config/bandwidthguard/settings.json`.
+`setcap` muss nach jedem Neubauen oder Verschieben der Datei erneut gesetzt werden. Startest du
+das Programm stattdessen als root, liegen die Einstellungen in `/root/.config/bandwidthguard/`.
+
+Hinweise für Linux:
+
+- Es gibt kein Tray-Symbol. Beim Schließen des Fensters beendet sich das Programm (die
+  Tray-Einstellung hat keine Wirkung). Die Tray-Meldung gibt es nur unter Windows.
+- Installiere `zenity` oder `kdialog`, wenn du die Dialoge sehen willst, die beim Start auftreten
+  können (z. B. fehlende Rechte oder ein zweiter Programmlauf).
+- Autostart schreibt `~/.config/autostart/bandwidthguard.desktop`. Einstellungen liegen in
+  `~/.config/bandwidthguard/settings.json`.
 
 ## Benutzung
 
@@ -82,7 +92,8 @@ Unter Linux gibt es kein Tray-Symbol. Einstellungen liegen in `~/.config/bandwid
 4. Beliebig viele weitere Programme hinzufügen – jedes Limit arbeitet unabhängig.
 5. Mit **Stopp** auf der Karte eines Programms ist dessen Limit sofort beendet. Wählst du ein begrenztes Programm erneut aus, kannst du sein Limit ändern (**Limit ändern**).
 
-Beim Schließen des Fensters läuft das Programm im Infobereich weiter (in den Einstellungen änderbar).
+Unter Windows läuft das Programm beim Schließen des Fensters im Infobereich weiter (in den
+Einstellungen änderbar). Unter Linux beendet sich das Programm beim Schließen.
 
 ## So funktioniert's
 
