@@ -7,6 +7,7 @@
   "proc.col_name": "Program",
   "proc.col_inst": "Wystąpienia",
   "proc.col_conn": "Połączenia",
+  "proc.empty": "Brak pasujących programów. Zmień wyszukiwanie lub wyłącz filtr sieciowy.",
   "ctl.title": "Ograniczenie",
   "ctl.selected": "Wybrany program",
   "ctl.none": "Nie wybrano programu",

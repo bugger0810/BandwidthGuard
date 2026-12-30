@@ -7,6 +7,7 @@
   "proc.col_name": "Program",
   "proc.col_inst": "Instances",
   "proc.col_conn": "Connections",
+  "proc.empty": "No matching programs. Change the search or turn off the network filter.",
   "ctl.title": "Limit",
   "ctl.selected": "Selected program",
   "ctl.none": "No program selected",

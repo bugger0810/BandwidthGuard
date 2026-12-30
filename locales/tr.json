@@ -7,6 +7,7 @@
   "proc.col_name": "Program",
   "proc.col_inst": "Örnekler",
   "proc.col_conn": "Bağlantılar",
+  "proc.empty": "Eşleşen program yok. Aramayı değiştirin veya ağ filtresini kapatın.",
   "ctl.title": "Sınırlama",
   "ctl.selected": "Seçilen program",
   "ctl.none": "Program seçilmedi",

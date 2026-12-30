@@ -131,6 +131,19 @@ pub fn set_dark_titlebar(title: &str, dark: bool) {
     }
 }
 
+/// Show a desktop notification when the window is hidden to the tray.
+/// Only Windows has a tray icon, so other systems do nothing.
+pub fn notify(title: &str, text: &str) {
+    #[cfg(windows)]
+    {
+        win::notify(title, text)
+    }
+    #[cfg(not(windows))]
+    {
+        let _ = (title, text);
+    }
+}
+
 /// Show a simple native message box (used before the GUI exists).
 pub fn message_box(title: &str, text: &str) {
     #[cfg(windows)]
@@ -945,6 +958,75 @@ mod win {
             .output()
             .map(|out| out.status.success())
             .unwrap_or(false)
+    }
+
+    fn wide_buf<const N: usize>(text: &str) -> [u16; N] {
+        let mut buffer = [0u16; N];
+        let encoded: Vec<u16> = text.encode_utf16().take(N - 1).collect();
+        buffer[..encoded.len()].copy_from_slice(&encoded);
+        buffer
+    }
+
+    /// Show a balloon tip. The tray icon crate has no notification API, so a
+    /// temporary tray icon shows the balloon and is removed after ten seconds.
+    pub fn notify(title: &str, text: &str) {
+        use windows_sys::Win32::Foundation::HWND;
+        use windows_sys::Win32::UI::Shell::{
+            Shell_NotifyIconW, NIF_ICON, NIF_INFO, NIIF_INFO, NIM_ADD, NIM_DELETE, NOTIFYICONDATAW,
+        };
+        use windows_sys::Win32::UI::WindowsAndMessaging::{
+            CreateWindowExW, DestroyWindow, LoadIconW, IDI_INFORMATION, WS_OVERLAPPED,
+        };
+
+        let icon_data = |hwnd: HWND| NOTIFYICONDATAW {
+            cbSize: std::mem::size_of::<NOTIFYICONDATAW>() as u32,
+            hWnd: hwnd,
+            uID: 1,
+            ..unsafe { std::mem::zeroed() }
+        };
+
+        unsafe {
+            let hwnd = CreateWindowExW(
+                0,
+                wide("STATIC").as_ptr(),
+                wide("BandwidthGuard").as_ptr(),
+                WS_OVERLAPPED,
+                0,
+                0,
+                0,
+                0,
+                std::ptr::null_mut(),
+                std::ptr::null_mut(),
+                std::ptr::null_mut(),
+                std::ptr::null(),
+            );
+            if hwnd.is_null() {
+                return;
+            }
+
+            let nid = NOTIFYICONDATAW {
+                uFlags: NIF_ICON | NIF_INFO,
+                hIcon: LoadIconW(std::ptr::null_mut(), IDI_INFORMATION as *const u16),
+                szInfoTitle: wide_buf(title),
+                szInfo: wide_buf(text),
+                dwInfoFlags: NIIF_INFO,
+                ..icon_data(hwnd)
+            };
+            if Shell_NotifyIconW(NIM_ADD, &nid) == 0 {
+                DestroyWindow(hwnd);
+                return;
+            }
+
+            // HWND is not Send, so the background cleanup thread gets it as usize.
+            let hwnd_addr = hwnd as usize;
+            std::thread::spawn(move || {
+                std::thread::sleep(std::time::Duration::from_secs(10));
+                let hwnd = hwnd_addr as HWND;
+                let nid = icon_data(hwnd);
+                Shell_NotifyIconW(NIM_DELETE, &nid);
+                DestroyWindow(hwnd);
+            });
+        }
     }
 
     pub fn autostart_is_enabled() -> bool {

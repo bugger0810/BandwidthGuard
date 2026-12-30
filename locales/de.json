@@ -7,6 +7,7 @@
   "proc.col_name": "Programm",
   "proc.col_inst": "Instanzen",
   "proc.col_conn": "Verbindungen",
+  "proc.empty": "Keine passenden Programme. Ändere die Suche oder schalte den Netzwerkfilter aus.",
   "ctl.title": "Begrenzung",
   "ctl.selected": "Ausgewähltes Programm",
   "ctl.none": "Kein Programm ausgewählt",

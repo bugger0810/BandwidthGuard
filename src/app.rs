@@ -469,6 +469,7 @@ impl App {
                 ctx.send_viewport_cmd(egui::ViewportCommand::Visible(false));
                 if !self.tray_notified {
                     self.tray_notified = true;
+                    platform::notify(&t("tray.hidden_title"), &t("tray.hidden_msg"));
                 }
             } else {
                 self.quitting = true;
@@ -494,7 +495,7 @@ impl App {
             });
             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                 let settings_clicked = icon_button(ui, "⚙", &t("btn.settings"), &p).clicked();
-                let about_clicked = icon_button(ui, "ⓘ", &t("btn.about"), &p).clicked();
+                let about_clicked = icon_button(ui, "ℹ", &t("btn.about"), &p).clicked();
                 if settings_clicked {
                     self.settings_autostart = platform::autostart::is_enabled();
                     self.show_settings = true;
@@ -596,7 +597,7 @@ impl App {
                     if self.filtered.is_empty() {
                         ui.add_space(20.0);
                         ui.vertical_centered(|ui| {
-                            ui.label(RichText::new(t("rules.empty")).size(12.5).color(p.muted));
+                            ui.label(RichText::new(t("proc.empty")).size(12.5).color(p.muted));
                         });
                     }
                     for group in &self.filtered {

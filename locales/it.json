@@ -7,6 +7,7 @@
   "proc.col_name": "Programma",
   "proc.col_inst": "Istanze",
   "proc.col_conn": "Connessioni",
+  "proc.empty": "Nessun programma corrispondente. Modifica la ricerca o disattiva il filtro di rete.",
   "ctl.title": "Limitazione",
   "ctl.selected": "Programma selezionato",
   "ctl.none": "Nessun programma selezionato",

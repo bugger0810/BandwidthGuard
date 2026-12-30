@@ -7,6 +7,7 @@
   "proc.col_name": "Programma",
   "proc.col_inst": "Instanties",
   "proc.col_conn": "Verbindingen",
+  "proc.empty": "Geen overeenkomende programma's. Pas de zoekopdracht aan of schakel het netwerkfilter uit.",
   "ctl.title": "Beperking",
   "ctl.selected": "Geselecteerd programma",
   "ctl.none": "Geen programma geselecteerd",
