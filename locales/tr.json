@@ -7,6 +7,7 @@
   "proc.col_name": "Program",
   "proc.col_inst": "Örnekler",
   "proc.col_conn": "Bağlantılar",
+  "proc.empty": "Eşleşen program yok. Aramayı değiştirin veya ağ filtresini kapatın.",
   "ctl.title": "Sınırlama",
   "ctl.selected": "Seçilen program",
   "ctl.none": "Program seçilmedi",
@@ -53,5 +54,9 @@
   "err.start": "Paket filtresi başlatılamadı:\n{error}\n\nUygulama yönetici olarak mı çalışıyor? Bir antivirüs sürücüyü engelliyor olabilir mi?",
   "err.stopped": "Paket filtresi beklenmedik şekilde durdu:\n{error}",
   "err.autostart": "Otomatik başlatma değiştirilemedi. Lütfen BandwidthGuard’ı yönetici olarak çalıştırın.",
-  "err.already": "BandwidthGuard zaten çalışıyor. Bildirim alanına bakın."
+  "err.already": "BandwidthGuard zaten çalışıyor. Bildirim alanına bakın.",
+  "set.autostart_unix": "Otomatik başlat",
+  "set.autostart_tip_unix": "Oturum açtığınızda arka planda simge durumunda başlar",
+  "about.text_unix": "Linux üzerinde tek tek programların bant genişliğini sınırlayın ve izleyin.",
+  "err.need_admin": "BandwidthGuard ağ paketlerini filtrelemek için yönetici haklarına ihtiyaç duyar. Programı yönetici olarak (Windows) veya CAP_NET_ADMIN ile root olarak (Linux) başlatın."
 }

@@ -7,6 +7,7 @@
   "proc.col_name": "Programma",
   "proc.col_inst": "Instanties",
   "proc.col_conn": "Verbindingen",
+  "proc.empty": "Geen overeenkomende programma's. Pas de zoekopdracht aan of schakel het netwerkfilter uit.",
   "ctl.title": "Beperking",
   "ctl.selected": "Geselecteerd programma",
   "ctl.none": "Geen programma geselecteerd",
@@ -53,5 +54,9 @@
   "err.start": "Het pakketfilter kon niet worden gestart:\n{error}\n\nWordt de app als beheerder uitgevoerd? Blokkeert een virusscanner het stuurprogramma?",
   "err.stopped": "Het pakketfilter is onverwacht gestopt:\n{error}",
   "err.autostart": "Automatisch starten kon niet worden gewijzigd. Start BandwidthGuard als beheerder.",
-  "err.already": "BandwidthGuard draait al. Kijk in het systeemvak."
+  "err.already": "BandwidthGuard draait al. Kijk in het systeemvak.",
+  "set.autostart_unix": "Automatisch starten",
+  "set.autostart_tip_unix": "Start geminimaliseerd op de achtergrond bij aanmelden",
+  "about.text_unix": "Beperk en monitor de bandbreedte van afzonderlijke programma's op Linux.",
+  "err.need_admin": "BandwidthGuard heeft beheerdersrechten nodig om netwerkpakketten te filteren. Start het als beheerder (Windows) of als root met CAP_NET_ADMIN (Linux)."
 }

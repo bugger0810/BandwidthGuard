@@ -1,15 +1,16 @@
 //! Platform services: process list, port ownership, admin rights, single
 //! instance, system theme and autostart.
 //!
-//! On non-Windows systems every function returns a safe default, so the
-//! application and its tests still compile there.
+//! Supported systems: Windows (full) and Linux (full; the packet filter uses
+//! NFQUEUE and lives in `nfqueue.rs`). On other systems every function returns
+//! a safe default, so the application and its tests still compile there.
 
 use std::collections::HashMap;
 #[cfg(windows)]
 use std::collections::HashSet;
 #[cfg(windows)]
 use std::sync::{Mutex, OnceLock};
-#[cfg(windows)]
+#[cfg(any(windows, target_os = "linux"))]
 use crate::engine::{PROTO_TCP, PROTO_UDP};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -24,7 +25,11 @@ pub fn list_process_groups() -> Vec<ProcessGroup> {
     {
         win::list_process_groups()
     }
-    #[cfg(not(windows))]
+    #[cfg(target_os = "linux")]
+    {
+        lin::list_process_groups()
+    }
+    #[cfg(not(any(windows, target_os = "linux")))]
     {
         Vec::new()
     }
@@ -36,20 +41,28 @@ pub fn scan_port_map(rule_names: &[String]) -> HashMap<(u8, u16), String> {
     {
         win::scan_port_map(rule_names)
     }
-    #[cfg(not(windows))]
+    #[cfg(target_os = "linux")]
+    {
+        lin::scan_port_map(rule_names)
+    }
+    #[cfg(not(any(windows, target_os = "linux")))]
     {
         let _ = rule_names;
         HashMap::new()
     }
 }
 
-/// "dark" or "light" according to the Windows app-theme setting.
+/// "dark" or "light" according to the desktop app-theme setting.
 pub fn detect_system_theme() -> &'static str {
     #[cfg(windows)]
     {
         win::detect_system_theme()
     }
-    #[cfg(not(windows))]
+    #[cfg(target_os = "linux")]
+    {
+        lin::detect_system_theme()
+    }
+    #[cfg(not(any(windows, target_os = "linux")))]
     {
         "dark"
     }
@@ -60,38 +73,53 @@ pub fn is_admin() -> bool {
     {
         win::is_admin()
     }
-    #[cfg(not(windows))]
+    #[cfg(target_os = "linux")]
+    {
+        lin::is_admin()
+    }
+    #[cfg(not(any(windows, target_os = "linux")))]
     {
         true
     }
 }
 
-/// Start this program again with a UAC prompt. Returns true if Windows accepted it.
+/// Start this program again with elevated rights (UAC prompt / polkit prompt).
+/// Returns true if the system accepted it.
 pub fn relaunch_as_admin(args: &[String]) -> bool {
     #[cfg(windows)]
     {
         win::relaunch_as_admin(args)
     }
-    #[cfg(not(windows))]
+    #[cfg(target_os = "linux")]
+    {
+        lin::relaunch_as_admin(args)
+    }
+    #[cfg(not(any(windows, target_os = "linux")))]
     {
         let _ = args;
         false
     }
 }
 
-/// Create the named mutex. Returns false if another instance already owns it.
+/// Create the named mutex / socket. Returns false if another instance already
+/// owns it.
 pub fn acquire_single_instance() -> bool {
     #[cfg(windows)]
     {
         win::acquire_single_instance()
     }
-    #[cfg(not(windows))]
+    #[cfg(target_os = "linux")]
+    {
+        lin::acquire_single_instance()
+    }
+    #[cfg(not(any(windows, target_os = "linux")))]
     {
         true
     }
 }
 
-/// Switch the native Windows title bar between dark and light.
+/// Switch the native Windows title bar between dark and light. Has no effect
+/// on other systems.
 pub fn set_dark_titlebar(title: &str, dark: bool) {
     #[cfg(windows)]
     {
@@ -103,52 +131,498 @@ pub fn set_dark_titlebar(title: &str, dark: bool) {
     }
 }
 
+/// Show a desktop notification when the window is hidden to the tray.
+/// Only Windows has a tray icon, so other systems do nothing.
+pub fn notify(title: &str, text: &str) {
+    #[cfg(windows)]
+    {
+        win::notify(title, text)
+    }
+    #[cfg(not(windows))]
+    {
+        let _ = (title, text);
+    }
+}
+
 /// Show a simple native message box (used before the GUI exists).
 pub fn message_box(title: &str, text: &str) {
     #[cfg(windows)]
     {
         win::message_box(title, text)
     }
-    #[cfg(not(windows))]
+    #[cfg(target_os = "linux")]
+    {
+        lin::message_box(title, text)
+    }
+    #[cfg(not(any(windows, target_os = "linux")))]
     {
         eprintln!("{title}: {text}");
     }
 }
 
 pub mod autostart {
-    /// True if the autostart task exists.
+    /// True if the autostart entry exists.
     pub fn is_enabled() -> bool {
         #[cfg(windows)]
         {
             super::win::autostart_is_enabled()
         }
-        #[cfg(not(windows))]
+        #[cfg(target_os = "linux")]
+        {
+            super::lin::autostart_is_enabled()
+        }
+        #[cfg(not(any(windows, target_os = "linux")))]
         {
             false
         }
     }
 
-    /// Create an elevated scheduled task that starts the app minimized at logon.
+    /// Windows: create an elevated scheduled task. Linux: write an XDG
+    /// autostart entry. Both start the app minimized at logon.
     pub fn enable() -> bool {
         #[cfg(windows)]
         {
             super::win::autostart_enable()
         }
-        #[cfg(not(windows))]
+        #[cfg(target_os = "linux")]
+        {
+            super::lin::autostart_enable()
+        }
+        #[cfg(not(any(windows, target_os = "linux")))]
         {
             false
         }
     }
 
-    /// Remove the autostart task (succeeds if it does not exist).
+    /// Remove the autostart entry (succeeds if it does not exist).
     pub fn disable() -> bool {
         #[cfg(windows)]
         {
             super::win::autostart_disable()
         }
-        #[cfg(not(windows))]
+        #[cfg(target_os = "linux")]
+        {
+            super::lin::autostart_disable()
+        }
+        #[cfg(not(any(windows, target_os = "linux")))]
         {
             true
+        }
+    }
+}
+
+#[cfg(target_os = "linux")]
+mod lin {
+    use super::*;
+    use std::collections::HashSet;
+    use std::fs;
+    use std::path::{Path, PathBuf};
+    use std::process::Command;
+    use std::sync::OnceLock;
+
+    /// Capability number of CAP_NET_ADMIN in `/proc/self/status` (`CapEff`).
+    const CAP_NET_ADMIN: u32 = 12;
+
+    /// Map socket inode -> owning process id (via `/proc/<pid>/fd/*`).
+    fn socket_owners() -> HashMap<u64, u32> {
+        let mut owners = HashMap::new();
+        let Ok(processes) = fs::read_dir("/proc") else {
+            return owners;
+        };
+        for entry in processes.flatten() {
+            let file_name = entry.file_name();
+            let Some(pid) = file_name.to_str().and_then(|s| s.parse::<u32>().ok()) else {
+                continue;
+            };
+            let Ok(fds) = fs::read_dir(entry.path().join("fd")) else {
+                continue;
+            };
+            for fd in fds.flatten() {
+                let Ok(link) = fs::read_link(fd.path()) else {
+                    continue;
+                };
+                let text = link.to_string_lossy();
+                if let Some(rest) = text.strip_prefix("socket:[") {
+                    if let Some(inode) = rest
+                        .strip_suffix(']')
+                        .and_then(|s| s.parse::<u64>().ok())
+                    {
+                        owners.insert(inode, pid);
+                    }
+                }
+            }
+        }
+        owners
+    }
+
+    /// Parse a `/proc/net/{tcp,udp}{,6}` table into `(local port, inode)` rows.
+    fn parse_net_table(text: &str) -> Vec<(u16, u64)> {
+        let mut rows = Vec::new();
+        for line in text.lines().skip(1) {
+            let fields: Vec<&str> = line.split_whitespace().collect();
+            if fields.len() < 10 {
+                continue;
+            }
+            let Some((_, port_hex)) = fields[1].rsplit_once(':') else {
+                continue;
+            };
+            let Ok(port) = u16::from_str_radix(port_hex, 16) else {
+                continue;
+            };
+            let inode = fields[9].parse::<u64>().unwrap_or(0);
+            if inode != 0 {
+                rows.push((port, inode));
+            }
+        }
+        rows
+    }
+
+    /// All TCP and UDP sockets: `(pid, protocol, local port)`.
+    fn connection_rows() -> Vec<(u32, u8, u16)> {
+        let owners = socket_owners();
+        let mut result = Vec::new();
+        for (file, protocol) in [
+            ("tcp", PROTO_TCP),
+            ("tcp6", PROTO_TCP),
+            ("udp", PROTO_UDP),
+            ("udp6", PROTO_UDP),
+        ] {
+            let Ok(text) = fs::read_to_string(format!("/proc/net/{file}")) else {
+                continue;
+            };
+            for (port, inode) in parse_net_table(&text) {
+                if let Some(pid) = owners.get(&inode) {
+                    result.push((*pid, protocol, port));
+                }
+            }
+        }
+        result
+    }
+
+    /// Executable name of a process (full name, not the 15-character `comm`).
+    fn process_name(pid: u32) -> Option<String> {
+        let base = Path::new("/proc");
+        let dir = base.join(pid.to_string());
+        if let Ok(exe) = fs::read_link(dir.join("exe")) {
+            let text = exe.to_string_lossy();
+            let cleaned = text.strip_suffix(" (deleted)").unwrap_or(&text);
+            if let Some(name) = Path::new(cleaned).file_name() {
+                let name = name.to_string_lossy().to_string();
+                if !name.is_empty() {
+                    return Some(name);
+                }
+            }
+        }
+        fs::read_to_string(dir.join("comm"))
+            .ok()
+            .map(|s| s.trim().to_string())
+            .filter(|s| !s.is_empty())
+    }
+
+    fn snapshot_processes() -> HashMap<u32, String> {
+        let mut result = HashMap::new();
+        let Ok(processes) = fs::read_dir("/proc") else {
+            return result;
+        };
+        for entry in processes.flatten() {
+            let file_name = entry.file_name();
+            let Some(pid) = file_name.to_str().and_then(|s| s.parse::<u32>().ok()) else {
+                continue;
+            };
+            if let Some(name) = process_name(pid) {
+                result.insert(pid, name);
+            }
+        }
+        result
+    }
+
+    pub fn list_process_groups() -> Vec<ProcessGroup> {
+        let names = snapshot_processes();
+        let mut connections_per_pid: HashMap<u32, u32> = HashMap::new();
+        for (pid, _, _) in connection_rows() {
+            *connections_per_pid.entry(pid).or_insert(0) += 1;
+        }
+        let mut groups: HashMap<String, ProcessGroup> = HashMap::new();
+        for (pid, name) in &names {
+            let group = groups.entry(name.clone()).or_insert_with(|| ProcessGroup {
+                name: name.clone(),
+                instances: 0,
+                connections: 0,
+            });
+            group.instances += 1;
+            group.connections += connections_per_pid.get(pid).copied().unwrap_or(0);
+        }
+        groups.into_values().collect()
+    }
+
+    pub fn scan_port_map(rule_names: &[String]) -> HashMap<(u8, u16), String> {
+        let wanted: HashSet<String> = rule_names.iter().map(|n| n.to_lowercase()).collect();
+        if wanted.is_empty() {
+            return HashMap::new();
+        }
+        let names = snapshot_processes();
+        let mut result = HashMap::new();
+        for (pid, protocol, port) in connection_rows() {
+            let Some(name) = names.get(&pid) else {
+                continue;
+            };
+            let key = name.to_lowercase();
+            if wanted.contains(&key) {
+                result.insert((protocol, port), key);
+            }
+        }
+        result
+    }
+
+    fn command_output(program: &str, args: &[&str]) -> Option<String> {
+        let output = Command::new(program).args(args).output().ok()?;
+        if !output.status.success() {
+            return None;
+        }
+        Some(String::from_utf8_lossy(&output.stdout).to_string())
+    }
+
+    pub fn detect_system_theme() -> &'static str {
+        if let Ok(theme) = std::env::var("GTK_THEME") {
+            let theme = theme.to_lowercase();
+            if theme.contains("dark") {
+                return "dark";
+            }
+            if theme.contains("light") {
+                return "light";
+            }
+        }
+        if let Some(output) =
+            command_output("gsettings", &["get", "org.gnome.desktop.interface", "color-scheme"])
+        {
+            let output = output.to_lowercase();
+            if output.contains("dark") {
+                return "dark";
+            }
+            if output.contains("light") {
+                return "light";
+            }
+        }
+        if let Some(output) =
+            command_output("gsettings", &["get", "org.gnome.desktop.interface", "gtk-theme"])
+        {
+            if output.to_lowercase().contains("dark") {
+                return "dark";
+            }
+        }
+        "dark"
+    }
+
+    /// Check the `CapEff` line of `/proc/<pid>/status` for CAP_NET_ADMIN.
+    fn cap_eff_allows(status: &str) -> bool {
+        for line in status.lines() {
+            if let Some(value) = line.strip_prefix("CapEff:") {
+                let bits = u64::from_str_radix(value.trim(), 16).unwrap_or(0);
+                return (bits >> CAP_NET_ADMIN) & 1 == 1;
+            }
+        }
+        false
+    }
+
+    extern "C" {
+        fn geteuid() -> u32;
+        fn flock(fd: i32, operation: i32) -> i32;
+    }
+
+    const LOCK_EX: i32 = 2;
+    const LOCK_NB: i32 = 4;
+
+    pub fn is_admin() -> bool {
+        if unsafe { geteuid() } == 0 {
+            return true;
+        }
+        // A normal user can get the needed rights with
+        // `sudo setcap cap_net_admin+eip BandwidthGuard`.
+        fs::read_to_string("/proc/self/status")
+            .map(|status| cap_eff_allows(&status))
+            .unwrap_or(false)
+    }
+
+    pub fn relaunch_as_admin(args: &[String]) -> bool {
+        let Ok(exe) = std::env::current_exe() else {
+            return false;
+        };
+        Command::new("pkexec").arg(exe).args(args).spawn().is_ok()
+    }
+
+    static INSTANCE: OnceLock<fs::File> = OnceLock::new();
+
+    /// Lock file path: `$XDG_RUNTIME_DIR/bandwidthguard-<uid>.lock` or
+    /// `/tmp/bandwidthguard-<uid>.lock`.
+    fn lock_file_path() -> PathBuf {
+        let dir = std::env::var_os("XDG_RUNTIME_DIR")
+            .map(PathBuf::from)
+            .filter(|p| !p.as_os_str().is_empty() && p.is_dir())
+            .unwrap_or_else(std::env::temp_dir);
+        dir.join(format!("bandwidthguard-{}.lock", unsafe { geteuid() }))
+    }
+
+    /// Try to take an exclusive, non-blocking lock on `path`.
+    fn try_lock(path: &Path) -> Option<fs::File> {
+        use std::os::unix::io::AsRawFd;
+        let file = fs::OpenOptions::new()
+            .create(true)
+            .write(true)
+            .truncate(false)
+            .open(path)
+            .ok()?;
+        let result = unsafe { flock(file.as_raw_fd(), LOCK_EX | LOCK_NB) };
+        if result == 0 {
+            Some(file)
+        } else {
+            None
+        }
+    }
+
+    pub fn acquire_single_instance() -> bool {
+        let Some(file) = try_lock(&lock_file_path()) else {
+            return false;
+        };
+        let _ = INSTANCE.set(file);
+        true
+    }
+
+    fn has_display() -> bool {
+        std::env::var_os("DISPLAY").is_some() || std::env::var_os("WAYLAND_DISPLAY").is_some()
+    }
+
+    pub fn message_box(title: &str, text: &str) {
+        if has_display() {
+            for (program, args) in [
+                ("zenity", vec!["--info", "--title", title, "--text", text]),
+                ("kdialog", vec!["--title", title, "--msgbox", text]),
+            ] {
+                let shown = Command::new(program)
+                    .args(&args)
+                    .status()
+                    .map(|status| status.success())
+                    .unwrap_or(false);
+                if shown {
+                    return;
+                }
+            }
+        }
+        eprintln!("{title}: {text}");
+    }
+
+    // ------------------------------------------------------------- autostart
+
+    fn autostart_dir() -> PathBuf {
+        std::env::var_os("XDG_CONFIG_HOME")
+            .map(PathBuf::from)
+            .filter(|p| !p.as_os_str().is_empty())
+            .or_else(|| std::env::var_os("HOME").map(|h| PathBuf::from(h).join(".config")))
+            .unwrap_or_else(|| PathBuf::from("."))
+            .join("autostart")
+    }
+
+    fn autostart_file() -> PathBuf {
+        autostart_dir().join("bandwidthguard.desktop")
+    }
+
+    fn desktop_entry(exe: &Path) -> String {
+        let escaped = exe
+            .to_string_lossy()
+            .replace('\\', "\\\\")
+            .replace('"', "\\\"")
+            .replace('$', "\\$")
+            .replace('`', "\\`");
+        let mut entry = String::new();
+        entry.push_str("[Desktop Entry]\n");
+        entry.push_str("Type=Application\n");
+        entry.push_str("Name=BandwidthGuard\n");
+        entry.push_str("Comment=Limit and monitor the bandwidth of individual programs\n");
+        entry.push_str(&format!("Exec=\"{escaped}\" --minimized\n"));
+        entry.push_str("Terminal=false\n");
+        entry.push_str("Hidden=false\n");
+        entry.push_str("X-GNOME-Autostart-enabled=true\n");
+        entry
+    }
+
+    pub fn autostart_is_enabled() -> bool {
+        autostart_file().is_file()
+    }
+
+    pub fn autostart_enable() -> bool {
+        let Ok(exe) = std::env::current_exe() else {
+            return false;
+        };
+        let file = autostart_file();
+        if let Some(dir) = file.parent() {
+            let _ = fs::create_dir_all(dir);
+        }
+        fs::write(file, desktop_entry(&exe)).is_ok()
+    }
+
+    pub fn autostart_disable() -> bool {
+        match fs::remove_file(autostart_file()) {
+            Ok(_) => true,
+            Err(error) => error.kind() == std::io::ErrorKind::NotFound,
+        }
+    }
+
+    #[cfg(test)]
+    mod tests {
+        use super::*;
+
+        #[test]
+        fn parses_proc_net_tables() {
+            let text = "  sl  local_address rem_address   st tx_queue rx_queue tr tm->when retrnsmt   uid  timeout inode\n                           0: 0100007F:1F90 00000000:0000 0A 00000000:00000000 00:00000000 00000000  1000        0 12345 1 0000000000000000 100 0 0 10 0\n                           1: 00000000000000000000000000000000:01BB 00000000000000000000000000000000:0000 0A 00000000:00000000 00:00000000 00000000  1000        0 0 2 0000000000000000 100 0 0 10 0\n";
+            assert_eq!(parse_net_table(text), vec![(8080, 12345)]);
+        }
+
+        #[test]
+        fn reads_cap_net_admin_from_status() {
+            assert!(cap_eff_allows("Name:\tx\nCapEff:\t0000000000001000\n"));
+            assert!(!cap_eff_allows("Name:\tx\nCapEff:\t0000000000000000\n"));
+            assert!(!cap_eff_allows("Name:\tx\n"));
+        }
+
+        #[test]
+        fn finds_own_process_and_its_listening_port() {
+            let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+            let port = listener.local_addr().unwrap().port();
+            let exe = std::env::current_exe().unwrap();
+            let own_name = exe.file_name().unwrap().to_string_lossy().to_string();
+
+            let groups = list_process_groups();
+            assert!(
+                groups.iter().any(|g| g.name == own_name),
+                "own process {own_name} not found"
+            );
+
+            let map = scan_port_map(&[own_name.clone()]);
+            assert_eq!(
+                map.get(&(PROTO_TCP, port)).map(String::as_str),
+                Some(own_name.to_lowercase().as_str())
+            );
+        }
+
+        #[test]
+        fn single_instance_lock_is_exclusive() {
+            let path = std::env::temp_dir().join(format!("bg-lock-test-{}.lock", std::process::id()));
+            let first = try_lock(&path);
+            assert!(first.is_some());
+            assert!(try_lock(&path).is_none());
+            drop(first);
+            let _ = fs::remove_file(&path);
+            // The lock is free again after the first owner closed it.
+            assert!(try_lock(&path).is_some());
+            let _ = fs::remove_file(&path);
+        }
+
+        #[test]
+        fn writes_desktop_entry() {
+            let entry = desktop_entry(Path::new("/opt/Bandwidth Guard/BandwidthGuard"));
+            assert!(entry.starts_with("[Desktop Entry]\nType=Application\n"));
+            assert!(entry.contains("Exec=\"/opt/Bandwidth Guard/BandwidthGuard\" --minimized\n"));
+            // No line may start with whitespace.
+            assert!(entry.lines().all(|line| !line.starts_with(' ')));
         }
     }
 }
@@ -484,6 +958,75 @@ mod win {
             .output()
             .map(|out| out.status.success())
             .unwrap_or(false)
+    }
+
+    fn wide_buf<const N: usize>(text: &str) -> [u16; N] {
+        let mut buffer = [0u16; N];
+        let encoded: Vec<u16> = text.encode_utf16().take(N - 1).collect();
+        buffer[..encoded.len()].copy_from_slice(&encoded);
+        buffer
+    }
+
+    /// Show a balloon tip. The tray icon crate has no notification API, so a
+    /// temporary tray icon shows the balloon and is removed after ten seconds.
+    pub fn notify(title: &str, text: &str) {
+        use windows_sys::Win32::Foundation::HWND;
+        use windows_sys::Win32::UI::Shell::{
+            Shell_NotifyIconW, NIF_ICON, NIF_INFO, NIIF_INFO, NIM_ADD, NIM_DELETE, NOTIFYICONDATAW,
+        };
+        use windows_sys::Win32::UI::WindowsAndMessaging::{
+            CreateWindowExW, DestroyWindow, LoadIconW, IDI_INFORMATION, WS_OVERLAPPED,
+        };
+
+        let icon_data = |hwnd: HWND| NOTIFYICONDATAW {
+            cbSize: std::mem::size_of::<NOTIFYICONDATAW>() as u32,
+            hWnd: hwnd,
+            uID: 1,
+            ..unsafe { std::mem::zeroed() }
+        };
+
+        unsafe {
+            let hwnd = CreateWindowExW(
+                0,
+                wide("STATIC").as_ptr(),
+                wide("BandwidthGuard").as_ptr(),
+                WS_OVERLAPPED,
+                0,
+                0,
+                0,
+                0,
+                std::ptr::null_mut(),
+                std::ptr::null_mut(),
+                std::ptr::null_mut(),
+                std::ptr::null(),
+            );
+            if hwnd.is_null() {
+                return;
+            }
+
+            let nid = NOTIFYICONDATAW {
+                uFlags: NIF_ICON | NIF_INFO,
+                hIcon: LoadIconW(std::ptr::null_mut(), IDI_INFORMATION as *const u16),
+                szInfoTitle: wide_buf(title),
+                szInfo: wide_buf(text),
+                dwInfoFlags: NIIF_INFO,
+                ..icon_data(hwnd)
+            };
+            if Shell_NotifyIconW(NIM_ADD, &nid) == 0 {
+                DestroyWindow(hwnd);
+                return;
+            }
+
+            // HWND is not Send, so the background cleanup thread gets it as usize.
+            let hwnd_addr = hwnd as usize;
+            std::thread::spawn(move || {
+                std::thread::sleep(std::time::Duration::from_secs(10));
+                let hwnd = hwnd_addr as HWND;
+                let nid = icon_data(hwnd);
+                Shell_NotifyIconW(NIM_DELETE, &nid);
+                DestroyWindow(hwnd);
+            });
+        }
     }
 
     pub fn autostart_is_enabled() -> bool {

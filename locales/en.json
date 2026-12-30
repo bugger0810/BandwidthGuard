@@ -7,6 +7,7 @@
   "proc.col_name": "Program",
   "proc.col_inst": "Instances",
   "proc.col_conn": "Connections",
+  "proc.empty": "No matching programs. Change the search or turn off the network filter.",
   "ctl.title": "Limit",
   "ctl.selected": "Selected program",
   "ctl.none": "No program selected",
@@ -53,5 +54,9 @@
   "err.start": "The packet filter could not be started:\n{error}\n\nIs the app running as administrator? Is an antivirus blocking the driver?",
   "err.stopped": "The packet filter stopped unexpectedly:\n{error}",
   "err.autostart": "Autostart could not be changed. Please run BandwidthGuard as administrator.",
-  "err.already": "BandwidthGuard is already running. Look for it in the system tray."
+  "err.already": "BandwidthGuard is already running. Look for it in the system tray.",
+  "set.autostart_unix": "Start automatically",
+  "set.autostart_tip_unix": "Starts minimized in the background when you sign in",
+  "about.text_unix": "Limit and monitor the bandwidth of individual programs on Linux.",
+  "err.need_admin": "BandwidthGuard needs administrator rights to filter network packets. Start it as administrator (Windows) or as root with CAP_NET_ADMIN (Linux)."
 }

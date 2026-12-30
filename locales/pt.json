@@ -7,6 +7,7 @@
   "proc.col_name": "Programa",
   "proc.col_inst": "Instâncias",
   "proc.col_conn": "Conexões",
+  "proc.empty": "Nenhum programa correspondente. Altere a pesquisa ou desative o filtro de rede.",
   "ctl.title": "Limitação",
   "ctl.selected": "Programa selecionado",
   "ctl.none": "Nenhum programa selecionado",
@@ -53,5 +54,9 @@
   "err.start": "Não foi possível iniciar o filtro de pacotes:\n{error}\n\nO aplicativo está sendo executado como administrador? Um antivírus está bloqueando o driver?",
   "err.stopped": "O filtro de pacotes parou inesperadamente:\n{error}",
   "err.autostart": "Não foi possível alterar a inicialização automática. Execute o BandwidthGuard como administrador.",
-  "err.already": "O BandwidthGuard já está em execução. Procure-o na área de notificação."
+  "err.already": "O BandwidthGuard já está em execução. Procure-o na área de notificação.",
+  "set.autostart_unix": "Iniciar automaticamente",
+  "set.autostart_tip_unix": "Inicia minimizado em segundo plano ao iniciar sessão",
+  "about.text_unix": "Limite e monitore a largura de banda de programas individuais no Linux.",
+  "err.need_admin": "O BandwidthGuard precisa de direitos de administrador para filtrar pacotes de rede. Inicie-o como administrador (Windows) ou como root com CAP_NET_ADMIN (Linux)."
 }

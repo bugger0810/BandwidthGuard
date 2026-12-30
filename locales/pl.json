@@ -7,6 +7,7 @@
   "proc.col_name": "Program",
   "proc.col_inst": "Wystąpienia",
   "proc.col_conn": "Połączenia",
+  "proc.empty": "Brak pasujących programów. Zmień wyszukiwanie lub wyłącz filtr sieciowy.",
   "ctl.title": "Ograniczenie",
   "ctl.selected": "Wybrany program",
   "ctl.none": "Nie wybrano programu",
@@ -53,5 +54,9 @@
   "err.start": "Nie udało się uruchomić filtru pakietów:\n{error}\n\nCzy aplikacja działa jako administrator? Czy program antywirusowy blokuje sterownik?",
   "err.stopped": "Filtr pakietów nieoczekiwanie się zatrzymał:\n{error}",
   "err.autostart": "Nie udało się zmienić autostartu. Uruchom BandwidthGuard jako administrator.",
-  "err.already": "BandwidthGuard jest już uruchomiony. Poszukaj go w zasobniku systemowym."
+  "err.already": "BandwidthGuard jest już uruchomiony. Poszukaj go w zasobniku systemowym.",
+  "set.autostart_unix": "Uruchamiaj automatycznie",
+  "set.autostart_tip_unix": "Uruchamia się zminimalizowany w tle po zalogowaniu",
+  "about.text_unix": "Ograniczaj i monitoruj przepustowość poszczególnych programów w systemie Linux.",
+  "err.need_admin": "BandwidthGuard potrzebuje uprawnień administratora do filtrowania pakietów sieciowych. Uruchom go jako administrator (Windows) lub jako root z CAP_NET_ADMIN (Linux)."
 }

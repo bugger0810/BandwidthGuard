@@ -7,12 +7,14 @@
 //! --enable-autostart   create the autostart task and exit   (used by the installer)
 //! --disable-autostart  remove the autostart task and exit   (used by the uninstaller)
 
-#![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
+#![cfg_attr(all(not(debug_assertions), windows), windows_subsystem = "windows")]
 
 mod app;
 mod engine;
 mod formatting;
 mod i18n;
+#[cfg(target_os = "linux")]
+mod nfqueue;
 mod pacing;
 mod paths;
 mod platform;
@@ -45,18 +47,6 @@ fn run_main() -> i32 {
         return if platform::autostart::disable() { 0 } else { 1 };
     }
 
-    if !cfg!(windows) {
-        eprintln!("{APP_NAME} only runs on Windows.");
-        return 1;
-    }
-
-    // Packet filtering needs administrator rights. (The packaged .exe already
-    // requests them through its manifest; this branch is for running from source.)
-    if !platform::is_admin() {
-        platform::relaunch_as_admin(&args);
-        return 0;
-    }
-
     // Settings and language.
     let (mut settings, first_run) = settings::Settings::load();
     if first_run && settings.language == "auto" {
@@ -72,6 +62,17 @@ fn run_main() -> i32 {
         override_lang
     };
     i18n::set_language(&language);
+
+    // Packet filtering needs administrator rights / CAP_NET_ADMIN. (The
+    // packaged .exe already requests them through its manifest; this branch
+    // is for running from source, and for Linux.)
+    if !platform::is_admin() {
+        if platform::relaunch_as_admin(&args) {
+            return 0;
+        }
+        platform::message_box(APP_NAME, &i18n::t("err.need_admin"));
+        return 1;
+    }
 
     // Only one instance at a time.
     if !platform::acquire_single_instance() {

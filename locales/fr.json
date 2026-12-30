@@ -7,6 +7,7 @@
   "proc.col_name": "Programme",
   "proc.col_inst": "Instances",
   "proc.col_conn": "Connexions",
+  "proc.empty": "Aucun programme correspondant. Modifiez la recherche ou désactivez le filtre réseau.",
   "ctl.title": "Limitation",
   "ctl.selected": "Programme sélectionné",
   "ctl.none": "Aucun programme sélectionné",
@@ -53,5 +54,9 @@
   "err.start": "Le filtre de paquets n’a pas pu démarrer :\n{error}\n\nL’application est-elle exécutée en tant qu’administrateur ? Un antivirus bloque-t-il le pilote ?",
   "err.stopped": "Le filtre de paquets s’est arrêté de manière inattendue :\n{error}",
   "err.autostart": "Le démarrage automatique n’a pas pu être modifié. Lancez BandwidthGuard en tant qu’administrateur.",
-  "err.already": "BandwidthGuard est déjà en cours d’exécution. Cherchez-le dans la zone de notification."
+  "err.already": "BandwidthGuard est déjà en cours d’exécution. Cherchez-le dans la zone de notification.",
+  "set.autostart_unix": "Démarrer automatiquement",
+  "set.autostart_tip_unix": "Démarre réduit en arrière-plan à l'ouverture de session",
+  "about.text_unix": "Limitez et surveillez la bande passante de programmes individuels sous Linux.",
+  "err.need_admin": "BandwidthGuard a besoin des droits administrateur pour filtrer les paquets réseau. Lancez-le en administrateur (Windows) ou en root avec CAP_NET_ADMIN (Linux)."
 }

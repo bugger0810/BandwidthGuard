@@ -144,7 +144,31 @@ fn detect_system_language() -> String {
         .unwrap_or_else(|| DEFAULT_LANGUAGE.to_string())
 }
 
-#[cfg(not(windows))]
+#[cfg(target_os = "linux")]
+fn detect_system_language() -> String {
+    for key in ["LC_ALL", "LC_MESSAGES", "LANG"] {
+        if let Ok(value) = std::env::var(key) {
+            if let Some(code) = language_from_locale(&value) {
+                return code;
+            }
+        }
+    }
+    DEFAULT_LANGUAGE.to_string()
+}
+
+/// `de_DE.UTF-8` -> `Some("de")`; unknown or `C` -> `None`.
+#[cfg(target_os = "linux")]
+fn language_from_locale(locale: &str) -> Option<String> {
+    let prefix = locale.split(['.', '@']).next().unwrap_or(locale);
+    let code = prefix.split('_').next().unwrap_or(prefix).to_lowercase();
+    if is_supported(&code) {
+        Some(code)
+    } else {
+        None
+    }
+}
+
+#[cfg(not(any(windows, target_os = "linux")))]
 fn detect_system_language() -> String {
     DEFAULT_LANGUAGE.to_string()
 }
@@ -182,6 +206,16 @@ mod tests {
     fn unknown_key_returns_key() {
         set_language("en");
         assert_eq!(t("does.not.exist"), "does.not.exist");
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn reads_language_from_locale() {
+        assert_eq!(language_from_locale("de_DE.UTF-8"), Some("de".to_string()));
+        assert_eq!(language_from_locale("pt_BR"), Some("pt".to_string()));
+        assert_eq!(language_from_locale("tr_TR@euro"), Some("tr".to_string()));
+        assert_eq!(language_from_locale("C"), None);
+        assert_eq!(language_from_locale("xx_YY"), None);
     }
 
     #[test]
