@@ -19,10 +19,16 @@ pub fn open_default() -> Result<Arc<dyn PacketBackend>, String> {
         .map(|backend| backend as Arc<dyn PacketBackend>)
 }
 
-/// BandwidthGuard needs the Windows packet filter.
-#[cfg(not(windows))]
+/// Linux uses Netfilter queues (NFQUEUE) instead of WinDivert.
+#[cfg(target_os = "linux")]
 pub fn open_default() -> Result<Arc<dyn PacketBackend>, String> {
-    Err("BandwidthGuard only runs on Windows.".to_string())
+    crate::nfqueue::open_default()
+}
+
+/// Other systems have no packet filter backend.
+#[cfg(not(any(windows, target_os = "linux")))]
+pub fn open_default() -> Result<Arc<dyn PacketBackend>, String> {
+    Err("BandwidthGuard runs on Windows and Linux only.".to_string())
 }
 
 #[cfg(windows)]

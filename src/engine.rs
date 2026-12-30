@@ -34,6 +34,7 @@ use std::time::{Duration, Instant};
 use crate::pacing::Pacer;
 
 /// Only look at TCP/UDP that leaves the machine (loopback is irrelevant).
+#[cfg_attr(not(windows), allow(dead_code))]
 pub const PACKET_FILTER: &str = "!loopback and (tcp or udp)";
 /// Waiting room per rule for delayed packets.
 pub const MAX_QUEUE_BYTES: usize = 512 * 1024;
@@ -85,6 +86,10 @@ pub trait PacketBackend: Send + Sync {
     fn send(&self, data: &[u8], meta: &PacketMeta) -> Result<(), String>;
     /// Stop [`PacketBackend::recv`] (it must return an error). Sending stays possible.
     fn shutdown(&self);
+    /// Called instead of [`PacketBackend::send`] when a packet is dropped on
+    /// purpose (for example because a rule's waiting queue is full). On
+    /// NFQUEUE every packet needs a verdict, so Linux must discard it here.
+    fn drop_packet(&self, _meta: &PacketMeta) {}
 }
 
 /// Builds the port -> program name map: `(protocol, local port) -> process name`.
@@ -477,7 +482,7 @@ fn receive_loop(backend: Arc<dyn PacketBackend>, shared: Arc<Shared>, stop: Arc<
             rule.out_bytes.fetch_add(size as u64, Ordering::Relaxed);
             let _ = backend.send(data, &meta);
         } else if rule.limit_mbit.is_some() {
-            queue_delayed(&rule, data, &meta);
+            queue_delayed(&rule, data, &meta, &backend);
         } else {
             rule.in_bytes.fetch_add(size as u64, Ordering::Relaxed);
             let _ = backend.send(data, &meta);
@@ -486,12 +491,14 @@ fn receive_loop(backend: Arc<dyn PacketBackend>, shared: Arc<Shared>, stop: Arc<
 }
 
 /// Put an inbound packet into a rule's waiting queue, or drop it when it is full.
-fn queue_delayed(rule: &Rule, data: &[u8], meta: &PacketMeta) {
+fn queue_delayed(rule: &Rule, data: &[u8], meta: &PacketMeta, backend: &Arc<dyn PacketBackend>) {
     let size = data.len();
     let mut queue = lock(&rule.queue);
     let queued = rule.queued_bytes.load(Ordering::Relaxed);
     if queued + size > MAX_QUEUE_BYTES {
-        return; // drop -> TCP slows down
+        drop(queue);
+        backend.drop_packet(meta); // drop -> TCP slows down
+        return;
     }
     rule.queued_bytes.fetch_add(size, Ordering::Relaxed);
     queue.push_back(QueuedPacket {

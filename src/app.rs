@@ -898,11 +898,13 @@ impl App {
                 });
 
                 ui.add_space(4.0);
-                // Start with Windows
+                // Start with Windows / start automatically on Linux
+                let autostart_label = platform_text("set.autostart", "set.autostart_unix");
+                let autostart_tip = platform_text("set.autostart_tip", "set.autostart_tip_unix");
                 ui.horizontal(|ui| {
                     ui.vertical(|ui| {
-                        ui.label(RichText::new(t("set.autostart")).size(13.5).color(p.text));
-                        ui.label(RichText::new(t("set.autostart_tip")).size(11.5).color(p.muted));
+                        ui.label(RichText::new(autostart_label).size(13.5).color(p.text));
+                        ui.label(RichText::new(autostart_tip).size(11.5).color(p.muted));
                     });
                     ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                         if ui.add(Switch::new(&mut autostart)).changed() {
@@ -979,7 +981,11 @@ impl App {
                     ui.label(RichText::new("BandwidthGuard").size(20.0).color(p.text));
                     ui.label(RichText::new(tf("about.version", &[("version", VERSION)])).size(12.0).color(p.muted));
                     ui.add_space(8.0);
-                    ui.label(RichText::new(t("about.text")).size(13.0).color(p.text));
+                    ui.label(
+                        RichText::new(platform_text("about.text", "about.text_unix"))
+                            .size(13.0)
+                            .color(p.text),
+                    );
                     ui.label(RichText::new(t("about.vibe")).size(12.0).color(p.muted));
                     ui.label(RichText::new(t("about.license")).size(12.0).color(p.muted));
                     ui.add_space(12.0);
@@ -1080,6 +1086,11 @@ impl eframe::App for App {
 }
 
 // ---------------------------------------------------------------------- helpers
+
+/// Pick a translated text: the Windows key on Windows, the other key elsewhere.
+fn platform_text(windows_key: &str, other_key: &str) -> String {
+    t(if cfg!(windows) { windows_key } else { other_key })
+}
 
 fn modal_frame(ctx: &Context) -> Frame {
     let p = ctx

@@ -53,5 +53,9 @@
   "err.start": "Impossibile avviare il filtro dei pacchetti:\n{error}\n\nL’app è in esecuzione come amministratore? Un antivirus sta bloccando il driver?",
   "err.stopped": "Il filtro dei pacchetti si è interrotto in modo imprevisto:\n{error}",
   "err.autostart": "Impossibile modificare l’avvio automatico. Avvia BandwidthGuard come amministratore.",
-  "err.already": "BandwidthGuard è già in esecuzione. Cercalo nell’area di notifica."
+  "err.already": "BandwidthGuard è già in esecuzione. Cercalo nell’area di notifica.",
+  "set.autostart_unix": "Avvia automaticamente",
+  "set.autostart_tip_unix": "Si avvia ridotto in background all'accesso",
+  "about.text_unix": "Limita e monitora la larghezza di banda dei singoli programmi su Linux.",
+  "err.need_admin": "BandwidthGuard richiede i diritti di amministratore per filtrare i pacchetti di rete. Avvialo come amministratore (Windows) o come root con CAP_NET_ADMIN (Linux)."
 }

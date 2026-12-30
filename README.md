@@ -4,11 +4,11 @@
 
 # BandwidthGuard
 
-**Limit and monitor the bandwidth of individual programs on Windows.**
+**Limit and monitor the bandwidth of individual programs on Windows and Linux.**
 
 [![CI](https://github.com/bugger0810/BandwidthGuard/actions/workflows/ci.yml/badge.svg)](https://github.com/bugger0810/BandwidthGuard/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-![Platform: Windows 10/11](https://img.shields.io/badge/platform-Windows%2010%2F11-0078d4)
+![Platform: Windows 10/11, Linux](https://img.shields.io/badge/platform-Windows%2010%2F11%20%7C%20Linux-0078d4)
 ![Rust](https://img.shields.io/badge/Rust-1.75%2B-orange?logo=rust)
 
 English · [Deutsch](README.de.md)
@@ -36,7 +36,7 @@ and the rest of your connection stays free for everything else.
 - 👀 **"Measure only" mode** to see what a program really uses, without limiting it
 - 🔎 Program list with **search and connection counts**
 - 🌗 Modern interface with **dark / light / system** theme and a native dark title bar
-- 🪟 **System tray** support, optional **autostart with Windows**
+- 🪟 **System tray** on Windows, optional **autostart** on Windows and Linux
 - 🌍 **10 languages** – Deutsch, English, Français, Español, Italiano, Nederlands, Polski, Português, Русский, Türkçe
   (the installer and the app default to your Windows language)
 - 💾 Remembers your settings
@@ -52,6 +52,28 @@ and the rest of your connection stays free for everything else.
 > You can inspect the complete source code here and even build the installer yourself.
 
 BandwidthGuard needs **administrator rights** because it uses a packet-filter driver.
+
+### Linux
+
+Linux is supported from source. You need Rust 1.75 or newer, the usual egui/eframe build
+libraries, `nft` (nftables) and `libnetfilter_queue`:
+
+```sh
+# Debian/Ubuntu
+sudo apt install build-essential pkg-config libxcb-render0-dev libxcb-shape0-dev \
+  libxcb-xfixes0-dev libxkbcommon-dev libgtk-3-dev nft libnetfilter-queue1
+cargo build --release
+sudo ./target/release/BandwidthGuard
+```
+
+Start it as root or give the binary the needed capability once, so a normal user can run it:
+
+```sh
+sudo setcap cap_net_admin+eip target/release/BandwidthGuard
+./target/release/BandwidthGuard
+```
+
+On Linux there is no tray icon. Settings are stored in `~/.config/bandwidthguard/settings.json`.
 
 ## Usage
 
@@ -72,6 +94,11 @@ Port ownership is read directly from the Windows TCP/UDP tables (`GetExtendedTcp
 are released at the configured rate; excess packets are dropped, which makes TCP slow the sender down
 on its own. Details are in [`src/engine.rs`](src/engine.rs) and [`src/windivert.rs`](src/windivert.rs).
 
+On Linux the same engine uses **NFQUEUE** (Netfilter) instead of WinDivert. Two `nftables` rules
+send TCP/UDP packets to queue 4242 with the `bypass` flag, so traffic is never blocked while the app
+is not running. Port ownership is read from `/proc/net/*` and `/proc/<pid>/fd`. See
+[`src/nfqueue.rs`](src/nfqueue.rs).
+
 ## Known limitations
 
 - Accuracy is "good", not "exact": expect a few percent deviation, measured including packet headers.
@@ -81,7 +108,7 @@ on its own. Details are in [`src/engine.rs`](src/engine.rs) and [`src/windivert.
 - Loopback traffic (localhost) is not limited.
 - **Do not use it together with games that have anti-cheat software.** Packet-filter drivers can trigger it.
 - Some antivirus programs flag WinDivert-based tools (false positive). Add an exception if needed.
-- Windows 10 / 11, 64-bit only.
+- Windows 10 / 11 (64-bit) and Linux. No tray icon on Linux.
 
 ## Build from source
 
@@ -110,6 +137,10 @@ cargo test --features no-resource
 `--features no-resource` skips the embedded manifest (which requires administrator rights), so the
 tests can run from a normal shell. To run from source: `cargo run --release`.
 
+On Linux: `cargo test --features no-resource` runs all tests, including the `/proc` parsing tests.
+`cargo build --release` creates `target/release/BandwidthGuard`. The app needs `nft`,
+`libnetfilter-queue1` and root or `CAP_NET_ADMIN` to start a limit.
+
 ### Automatic releases
 
 Push a tag like `v2.0.0` and the [release workflow](.github/workflows/release.yml) runs the tests,
@@ -118,7 +149,8 @@ to a release. See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Settings & uninstall
 
-Settings live in `%APPDATA%\BandwidthGuard\settings.json`. Uninstalling via *Apps & features* removes the
+Settings live in `%APPDATA%\BandwidthGuard\settings.json` (Windows) or
+`~/.config/bandwidthguard/settings.json` (Linux). Uninstalling via *Apps & features* removes the
 program and the autostart entry; delete that folder as well if you want to remove your settings.
 
 ## Translations

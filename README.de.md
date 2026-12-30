@@ -4,11 +4,11 @@
 
 # BandwidthGuard
 
-**Bandbreite einzelner Programme unter Windows begrenzen und überwachen.**
+**Bandbreite einzelner Programme unter Windows und Linux begrenzen und überwachen.**
 
 [![CI](https://github.com/bugger0810/BandwidthGuard/actions/workflows/ci.yml/badge.svg)](https://github.com/bugger0810/BandwidthGuard/actions/workflows/ci.yml)
 [![Lizenz: MIT](https://img.shields.io/badge/lizenz-MIT-blue.svg)](LICENSE)
-![Plattform: Windows 10/11](https://img.shields.io/badge/plattform-Windows%2010%2F11-0078d4)
+![Plattform: Windows 10/11, Linux](https://img.shields.io/badge/plattform-Windows%2010%2F11%20%7C%20Linux-0078d4)
 ![Rust](https://img.shields.io/badge/Rust-1.75%2B-orange?logo=rust)
 
 [English](README.md) · Deutsch
@@ -36,7 +36,7 @@ Leitung bleibt für alles andere frei.
 - 👀 **„Nur messen“-Modus**, um zu sehen, was ein Programm wirklich zieht
 - 🔎 Programmliste mit **Suche und Verbindungsanzahl**
 - 🌗 Modernes Design mit **Dunkel / Hell / System** und dunkler Titelleiste
-- 🪟 **Infobereich (Tray)** und optionaler **Autostart mit Windows**
+- 🪟 **Infobereich (Tray)** unter Windows, optionaler **Autostart** unter Windows und Linux
 - 🌍 **10 Sprachen** (Setup und Programm starten in deiner Windows-Sprache)
 - 💾 Einstellungen werden gespeichert
 - 📦 Eine kleine `.exe` plus die zwei WinDivert-Dateien – kein Python, keine Laufzeit nötig
@@ -50,6 +50,29 @@ Leitung bleibt für alles andere frei.
 > „Der Computer wurde durch Windows geschützt“ auf **Weitere Informationen → Trotzdem ausführen**.
 
 BandwidthGuard braucht **Administratorrechte**, da es einen Paketfilter-Treiber nutzt.
+
+### Linux
+
+Linux wird ab dem Quellcode unterstützt. Nötig sind Rust 1.75 oder neuer, die üblichen
+egui/eframe-Baubibliotheken, `nft` (nftables) und `libnetfilter_queue`:
+
+```sh
+# Debian/Ubuntu
+sudo apt install build-essential pkg-config libxcb-render0-dev libxcb-shape0-dev \
+  libxcb-xfixes0-dev libxkbcommon-dev libgtk-3-dev nft libnetfilter-queue1
+cargo build --release
+sudo ./target/release/BandwidthGuard
+```
+
+Starte es als root oder gib der Datei einmalig die nötige Fähigkeit, damit ein normaler Benutzer
+es starten kann:
+
+```sh
+sudo setcap cap_net_admin+eip target/release/BandwidthGuard
+./target/release/BandwidthGuard
+```
+
+Unter Linux gibt es kein Tray-Symbol. Einstellungen liegen in `~/.config/bandwidthguard/settings.json`.
 
 ## Benutzung
 
@@ -70,6 +93,11 @@ begrenzten Programms werden mit der eingestellten Rate freigegeben; überschüss
 verworfen, wodurch TCP den Sender von selbst bremst. Details stehen in [`src/engine.rs`](src/engine.rs)
 und [`src/windivert.rs`](src/windivert.rs).
 
+Unter Linux nutzt dieselbe Engine **NFQUEUE** (Netfilter) statt WinDivert. Zwei `nftables`-Regeln
+schicken TCP/UDP-Pakete mit dem `bypass`-Flag an Warteschlange 4242, damit der Verkehr nie blockiert
+wird, solange das Programm nicht läuft. Die Portzuordnung kommt aus `/proc/net/*` und
+`/proc/<pid>/fd`. Siehe [`src/nfqueue.rs`](src/nfqueue.rs).
+
 ## Bekannte Einschränkungen
 
 - Die Genauigkeit liegt bei wenigen Prozent Abweichung (inkl. Paket-Header).
@@ -79,7 +107,7 @@ und [`src/windivert.rs`](src/windivert.rs).
 - Loopback-Verkehr (localhost) wird nicht begrenzt.
 - **Nicht zusammen mit Spielen mit Anti-Cheat verwenden.**
 - Manche Virenscanner melden WinDivert-Tools fälschlich – ggf. Ausnahme hinzufügen.
-- Nur Windows 10/11, 64 Bit.
+- Windows 10/11 (64 Bit) und Linux. Unter Linux kein Tray-Symbol.
 
 ## Selbst bauen
 
@@ -107,6 +135,10 @@ cargo test --features no-resource
 `--features no-resource` lässt das eingebettete Manifest weg (das Adminrechte verlangt), damit die
 Tests aus einer normalen Shell laufen. Zum Starten aus dem Quellcode: `cargo run --release`.
 
+Unter Linux: `cargo test --features no-resource` führt alle Tests aus, inklusive der `/proc`-Tests.
+`cargo build --release` erzeugt `target/release/BandwidthGuard`. Das Programm braucht `nft`,
+`libnetfilter-queue1` und root oder `CAP_NET_ADMIN`, um ein Limit zu starten.
+
 ### Automatische Releases
 
 Sobald du einen Tag wie `v2.0.0` pushst, testet und baut der
@@ -115,8 +147,9 @@ Sobald du einen Tag wie `v2.0.0` pushst, testet und baut der
 
 ## Einstellungen & Deinstallation
 
-Einstellungen: `%APPDATA%\BandwidthGuard\settings.json`. Die Deinstallation entfernt Programm und Autostart-Eintrag;
-den Einstellungsordner kannst du bei Bedarf manuell löschen.
+Einstellungen: `%APPDATA%\BandwidthGuard\settings.json` (Windows) oder
+`~/.config/bandwidthguard/settings.json` (Linux). Die Deinstallation entfernt Programm und
+Autostart-Eintrag; den Einstellungsordner kannst du bei Bedarf manuell löschen.
 
 ## Übersetzungen
 

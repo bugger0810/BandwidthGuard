@@ -3,6 +3,29 @@
 All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/), versions follow [SemVer](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+- **Linux support.** The app now compiles and runs on Linux:
+  - Packet filter backend based on Netfilter queues (**NFQUEUE**, `libnetfilter_queue.so.1`
+    loaded at run time) with two `nftables` rules and a `bypass` flag; the table is removed when
+    a limit session ends (`src/nfqueue.rs`).
+  - Program list and port ownership from `/proc` (executable names, TCP/UDP sockets, socket
+    inodes -> process ids).
+  - Root or `CAP_NET_ADMIN` is enough; `pkexec` is used to request rights, and an error message
+    explains how to start with rights when that fails.
+  - Autostart through an XDG `.desktop` entry, single instance through a lock file, language
+    from `LC_ALL`/`LANG`, theme from `GTK_THEME`/`gsettings`, settings in
+    `~/.config/bandwidthguard/settings.json`.
+  - Linux texts for the autostart option, the about dialog and the missing-rights message in all
+    10 languages.
+- New `PacketBackend::drop_packet` hook so dropped packets get a proper NF_DROP verdict on Linux.
+- CI runs the tests on Linux too; README and README.de.md describe the Linux build.
+
+### Changed
+- `main.rs` reads settings and language before the rights check, and shows a message with exit
+  code 1 when the app cannot get rights (before, it exited silently with 0).
+
 ## [2.0.1]
 
 ### Fixed
